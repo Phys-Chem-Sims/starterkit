@@ -766,9 +766,10 @@ const LEKTIONEN = [
     ['Was macht „Validate“?', ['Es spielt das Programm aufs Board', 'Es prüft die Konfiguration, bevor etwas installiert wird', 'Es prüft deine Verkabelung'], 1, 'Validate liest nur die YAML. Falsch gesteckte Kabel oder ein falscher, aber gültiger Pin fallen dabei nicht auf.']
   ],
   fehler: [
-    ['Der Rechner zeigt keinen Anschluss', 'Vielleicht kann das Kabel nur laden, oder das Board ist nicht im Download-Modus. Taste 0 halten, USB einstecken, 0 loslassen.'],
-    ['Das Board kommt nicht ins WLAN', 'Name oder Passwort sind falsch, oder das WLAN funkt nur mit 5 GHz. Nach etwa ein bis eineinhalb Minuten öffnet das Board den Hotspot „Starterkit Fallback“.'],
-    ['Nach dem Upload passiert nichts', 'RST einmal drücken.']
+    ['Die Lampe ist da, aber die LED bleibt dunkel', 'Such das kleine blaue Licht auf dem Board, nahe der Mitte. Stell die Helligkeit auf 100 % und den Effekt aus. Dann RST drücken, eine Minute warten und noch einmal einschalten.'],
+    ['Die Lampe ist „nicht verfügbar“', 'Das Board hat keinen Strom oder kein WLAN. USB prüfen, RST drücken, eine Minute warten. Näher am Router klappt es oft besser.'],
+    ['„Starterkit“ fehlt in Home Assistant', 'RST einmal drücken. Taucht nach etwa eineinhalb Minuten das WLAN „Starterkit Fallback“ auf, stimmen Name oder Passwort nicht, oder dein WLAN funkt nur mit 5 GHz.'],
+    ['Der Rechner zeigt keinen Anschluss', 'Vielleicht kann das Kabel nur laden, oder das Board ist nicht im Download-Modus. Taste 0 halten, USB einstecken, 0 loslassen.']
   ],
   zusatz: ['Gib dem Pulse-Effekt einen eigenen Namen und ändere sein Tempo.', 'effects:\n  - pulse:\n      name: "Atmen"\n      transition_length: 2s\n      update_interval: 2s']
 },
@@ -872,7 +873,7 @@ const LEKTIONEN = [
     ['„Taster“ ist immer an', 'Du hast zwei Beine erwischt, die innen verbunden sind. Nimm das diagonal gegenüberliegende.'],
     ['Beim Drücken passiert nichts', 'Oft ist der Taster nicht ganz ins Steckbrett gedrückt. Prüfe auch, ob das Kabel wirklich an GPIO5 steckt.']
   ],
-  zusatz: ['Ein langer Druck schaltet die Board-LED. Gib ihr dafür zuerst eine id. Achtung: on_press schaltet weiterhin bei jedem Druck auch die Steckbrett-LED um. Wie löst du das?', '# bei der Lampe "Board-LED" ergänzen:\n    id: board_led\n\n# beim Taster ergänzen:\n    on_click:\n      min_length: 1s\n      max_length: 3s\n      then:\n        - light.toggle: board_led']
+  zusatz: ['Ein langer Druck schaltet die Board-LED. Gib ihr dafür zuerst eine id. Der kurze Druck soll weiter nur die Steckbrett-LED schalten. Tipp: on_press reagiert auf jeden Druck, auch auf den langen.', '# bei der Lampe "Board-LED" ergänzen:\n    id: board_led\n\n# beim Taster: on_press samt der Zeile darunter ersetzen durch\n    on_click:\n      - min_length: 50ms\n        max_length: 500ms\n        then:\n          - light.toggle: steck_led\n      - min_length: 1s\n        max_length: 3s\n        then:\n          - light.toggle: board_led']
 },
 {
   titel: 'Temperatur und Luftfeuchtigkeit',
@@ -1196,6 +1197,12 @@ function codeErklaert(el, id, name, neu, begriffe, marken, fertig) {
 
 /* ---------- Pins finden und Kabel stecken ---------- */
 const pinName = z => STREIFEN[z] ? 'der Streifen „' + STREIFEN[z] + '“' : /^\d+$/.test(z) ? 'GPIO' + z : z;
+/* Im Steckbrett sind die Nummern verdeckt: Platz zum Abzählen, vom näheren Ende aus */
+const pinPlatz = z => {
+  const links = PINS_LINKS.includes(z), reihe = links ? PINS_LINKS : PINS_RECHTS, i = reihe.indexOf(z), u = reihe.length - i;
+  if (i < 0) return '';
+  return `${links ? 'linke' : 'rechte'} Seite, ${u === 1 ? 'ganz unten' : i + 1 <= u ? `${i + 1}. Pin von oben` : `${u}. Pin von unten`}`;
+};
 const pinKnoepfe = alle => `<details style="margin-top:14px"><summary>Lieber mit Knöpfen wählen</summary><div class="pins">${alle.map(p => `<button type="button" data-ziel="${p}">${STREIFEN[p] || p}</button>`).join('')}</div></details>`;
 
 function pinSpiel(el, fertig) {
@@ -1235,7 +1242,7 @@ function steckSpiel(el, n, fertig) {
     $('[data-p]', el).innerHTML = suche ? pinKnoepfe([...PINS_LINKS, ...PINS_RECHTS, ...Object.keys(STREIFEN)]) : '';
     kn.innerHTML = (i ? '<button type="button" data-a="zurueck">Ein Teil zurück</button>' : '') + (suche ? '<button type="button" data-a="zeig">Zeig es mir</button>' : s ? '<button type="button" class="haupt" data-a="steckt">Steckt in echt</button>' : '');
     if (s) {
-      kasten.innerHTML = `<p class="wo">Teil ${i + 1} von ${schritte.length}</p><h2>${s.t}</h2>${suche ? `<p class="gross">Tippe in der Zeichnung zuerst auf <b>${STREIFEN[s.pin] ? 'den Streifen ' + STREIFEN[s.pin] : pinName(s.pin)}</b>.</p>` : `<p class="gross">${s.d}</p>`}`;
+      kasten.innerHTML = `<p class="wo">Teil ${i + 1} von ${schritte.length}</p><h2>${s.t}</h2>${suche ? `<p class="gross">Tippe in der Zeichnung zuerst auf <b>${STREIFEN[s.pin] ? 'den Streifen ' + STREIFEN[s.pin] : pinName(s.pin)}</b>.</p>` : `<p class="gross">${s.d}</p>${s.pin && pinPlatz(s.pin) ? `<p><b>${pinName(s.pin)} abzählen:</b> ${pinPlatz(s.pin)}. USB zeigt nach unten.</p>` : ''}`}`;
     } else {
       kasten.innerHTML = '<h2>Kontrollblick, bevor USB drankommt</h2>'; liste(kasten, id, kontrolle, fertig);
     }
@@ -1386,7 +1393,7 @@ function simulation(el, n, fertig) {
       <fieldset data-feld><legend class="schild" style="float:none">Starterkit</legend>
       ${lampe('board', 'Board-LED', ['Pulse'])}${n >= 2 ? lampe('led', 'Steckbrett-LED', ['Blinken']) : ''}${n >= 5 ? lampe('strip', 'LED-Streifen', ['Rainbow', 'Color Wipe']) : ''}
       ${n >= 3 ? '<div class="geraet reihe" style="justify-content:space-between"><b>Taster</b><span data-taster></span></div>' : ''}
-      ${n >= 4 ? messwert('t', 'Temperatur') + messwert('h', 'Luftfeuchtigkeit') : ''}
+      ${n >= 4 ? messwert('t', 'Temperatur') + messwert('h', 'Luftfeuchtigkeit') + '<div class="geraet reihe"><b>Luftdruck</b><span>1013 hPa (Beispielwert)</span></div>' : ''}
       ${n >= 6 ? '<div class="geraet reihe"><b>WLAN-Signal</b><span>−58 dBm (Beispielwert)</span></div>' : ''}</fieldset>
       ${n >= 5 ? '<p data-ma></p>' : ''}${n === 6 ? '<div class="notiz" role="status" data-auto></div>' : ''}</div>
     </div></div>`;
@@ -1522,7 +1529,7 @@ const WOERTER = {
   automation: ['Automation', 'Eine Regel in Home Assistant: Wenn das passiert, dann tu jenes.'],
   entity: ['Entity-ID', 'Der genaue Name eines Werts oder einer Lampe in Home Assistant, z. B. sensor.starterkit_temperatur.']
 };
-const UNGETESTET = 'Diese Datei ist nur gegen die Dokumentation zu ESPHome 2026.12.0 geprüft. Sie wurde noch nie validiert, kompiliert oder auf einem Board getestet.';
+const UNGETESTET = 'Diese Datei hat „Validate“ mit ESPHome 2026.12.2 bestanden. Auf einem Board wurde sie noch nicht getestet.';
 const PRUEFPROMPT = '„Validate“ meldet bei meiner ESPHome-Konfiguration für einen ESP32-S2 mini diesen Fehler:\n[Fehlermeldung einfügen]\nErkläre mir die Meldung einfach. Ändere keine Pins und zeig nur die Zeilen, die ich ändern muss.';
 
 /* ---------- Bauteile zum Antippen ---------- */
@@ -1597,6 +1604,7 @@ const MARKEN = {
   6: [/wifi_signal|WLAN-Signal|60s/]
 };
 const HILFEPROMPT = {
+  1: 'Board: ESP32-S2 mini mit ESPHome, frisch per USB bespielt. In Home Assistant soll die Lampe „Board-LED“ (GPIO15) schaltbar sein.\nProblem: [beschreiben, z. B. „Lampe ist da, LED bleibt dunkel“ oder „Gerät ist nicht verfügbar“].\nFühre mich Schritt für Schritt durch die Fehlersuche. Stelle immer nur eine Frage und warte auf meine Antwort.',
   3: 'Board: ESP32-S2 mini mit ESPHome. Ein Taster hängt an GPIO5 und GND, der Pin ist mit pullup und inverted eingestellt.\nProblem: [beschreiben, z. B. „Taster ist immer an“].\nFühre mich Schritt für Schritt durch die Fehlersuche. Stelle immer nur eine Frage und warte auf meine Antwort.',
   5: 'Board: ESP32-S2 mini mit ESPHome. Streifen: WS2812B, 5 V, 4 LEDs, versorgt über VBUS, Daten direkt an GPIO9, GND gemeinsam.\nProblem: [beschreiben, z. B. „alles dunkel“].\nFühre mich Schritt für Schritt durch die Fehlersuche. Stelle immer nur eine Frage. `color_correct` und `num_leds` bleiben unverändert.'
 };
@@ -1639,7 +1647,8 @@ const S = {
   willkommen(el) {
     el.innerHTML = `<div class="zwei"><div><p class="gross">Du baust ein kleines Gerät, das die Luft misst, bunt leuchtet und dich ans Lüften erinnert. Programmieren hilft dir dabei eine KI.</p>
       <p class="gross">Du brauchst kein Vorwissen, kein Werkzeug und kein weiteres Dokument.</p>
-      <ul><li>Immer ein Schritt pro Seite. ${k('Weiter')} bringt dich zum nächsten.</li><li>Zuerst probierst du es in der Zeichnung, dann mit den echten Teilen.</li><li>Pause? Dein Stand bleibt in diesem Browser gespeichert.</li></ul></div>
+      <ul><li>Immer ein Schritt pro Seite. ${k('Weiter')} bringt dich zum nächsten.</li><li>Zuerst probierst du es in der Zeichnung, dann mit den echten Teilen.</li><li>Pause? Dein Stand bleibt in diesem Browser gespeichert.</li></ul>
+      <div class="notiz"><p><b>Gerade am Handy?</b> Auspacken kannst du damit schon. Ab „Einrichten“ brauchst du einen Computer. Tippe dort diese Adresse in den Browser:</p><p style="white-space:nowrap;font-size:min(1.15rem,4.6vw)"><b>phys-chem-sims.github.io/starterkit</b></p><p>Dein Stand wandert nicht mit. Spring dort über ${k('Übersicht')} weiter.</p></div></div>
       <div class="matte">${aufbau(5, false)}</div></div>`;
   },
   teile(el, fertig) {
@@ -1660,13 +1669,13 @@ const S = {
     el.innerHTML = '<p>Leg es so hin: Bauteile oben, USB unten. Tippe die Pins in der Zeichnung an.</p>';
     const box = document.createElement('div'); el.append(box);
     pinSpiel(box, fertig);
-    el.insertAdjacentHTML('beforeend', `<div class="notiz"><p><b>Am echten Board:</b> Die Nummern stehen paarweise auf der <b>Unterseite</b>, außen und innen, z. B. „VBUS/15“. Für dich zählt immer die äußere. Dreh das Board zum Nachsehen um: Links und rechts sind dann vertauscht.</p></div>`);
+    el.insertAdjacentHTML('beforeend', `<div class="notiz"><p><b>Am echten Board:</b> Die Nummern stehen paarweise auf der <b>Unterseite</b>, außen und innen, z. B. „VBUS/15“. Für dich zählt immer die äußere. Dreh das Board zum Nachsehen um: Links und rechts sind dann vertauscht.</p><p>Im Steckbrett sind die Nummern verdeckt. Beim Stecken steht deshalb immer dabei, der wievielte Pin es ist.</p></div>`);
   },
   bereit(el, fertig) {
-    el.innerHTML = '<p>Hake ab, was da ist.</p>';
+    el.innerHTML = '<p>Hake ab, was da ist. Für das Einrichten danach brauchst du grob geschätzt eine halbe Stunde.</p>';
     liste(el, 'bereit', [
       '<b>Home Assistant läuft</b> und du kannst dich dort mit einem Admin-Konto anmelden.',
-      `<b>Ein Computer</b> mit USB-Anschluss und ${k('Chrome')} oder ${k('Edge')}. Laut ESPHome geht auch Firefox ab Version 151. Handy und Tablet reichen für die erste Übertragung nicht.`,
+      `<b>Ein Computer</b> mit USB-Anschluss und ${k('Chrome')} oder ${k('Edge')}. Laut ESPHome geht auch Firefox ab Version 151. Handy und Tablet reichen nicht. Öffne diese Seite ab hier am Computer: <b>phys-chem-sims.github.io/starterkit</b>`,
       '<b>WLAN mit 2,4 GHz.</b> Das Board kann kein 5 GHz. Die meisten Router senden beides.<p>Bitte nicht das Gäste-WLAN: Dort findet Home Assistant das Board nicht.</p>',
       '<b>Zugang zu einer KI,</b> zum Beispiel Claude im Browser.'
     ], fertig);
@@ -1713,7 +1722,7 @@ const S = {
       `Als Namen <b>Starterkit</b> eintragen und abschließen.`,
       `Beim neuen Gerät ${k('Edit')} öffnen. Im Textfeld alles markieren (Strg+A, am Mac Cmd+A) und durch lektion1.yaml ersetzen.<div class="reihe">${kopierKnopf('yaml-1', 'lektion1.yaml kopieren')}</div>`,
       `${k('Save')} klicken.`,
-      `${k('⋮')} → ${k('Validate')}. Warte auf das Ergebnis.<p>${UNGETESTET} Dieser Klick ist also die erste echte Prüfung.</p>`
+      `${k('⋮')} → ${k('Validate')}. Warte auf das Ergebnis.<p>${UNGETESTET} Der Klick prüft, ob bei dir alles richtig angekommen ist, auch die Secrets.</p>`
     ], fertig);
     el.insertAdjacentHTML('beforeend', validateHilfe('yaml-1'));
   },
@@ -1791,7 +1800,7 @@ const S = {
     $$('[data-w]', el).forEach(w => { w.style.display = 'none'; });
     liste($('[data-l]', el), 'einsetzen', [
       '<b>USB abziehen.</b>',
-      'Schau das Board von unten an: Stifte dürfen nur in den <b>äußeren</b> Lochreihen sitzen. Sind innen auch welche, steck es nicht ins Brett, sie würden sich verbinden.',
+      'Schau das Board von unten an: Stifte dürfen nur in den <b>äußeren</b> Lochreihen sitzen. Dann passt es.<details><summary>Innen sind auch Stifte, oder es sind gar keine dran</summary><div><p>Dann steck es nicht ins Brett: Innere und äußere Stifte würden sich verbinden, und ohne Stifte hält kein Kabel. Das muss jemand mit einem Lötkolben ändern. Frag am besten die Person, von der du die Schachtel hast. Lektion 1 funktioniert trotzdem.</p></div></details>',
       'Setz es über die Rille, USB zum Rand des Bretts. Links und rechts bleibt neben jedem Pin <b>ein Loch</b> frei.',
       'Drück es gleichmäßig und langsam hinein, abwechselnd oben und unten. Es geht anfangs schwer.'
     ], fertig);
@@ -1843,9 +1852,10 @@ const S = {
 };
 
 /* Schritte, die in mehreren Lektionen gleich ablaufen */
+const DAUER = {1: 'etwa eine Stunde, davon viel Warten', 2: 'etwa 45 Minuten', 3: 'etwa 30 Minuten', 4: 'etwa 45 Minuten', 5: 'etwa 30 Minuten', 6: 'etwa 45 Minuten'};
 const ziel = n => (el, fertig) => {
   const l = LEKTIONEN[n - 1];
-  el.innerHTML = `<p class="gross">${l.ziel}</p>${n > 1 && n < 6 ? '<div class="warnung"><p><b>Zuerst USB abziehen.</b> Was schon steckt, bleibt stecken.</p></div>' : ''}<h2>${n === 6 ? 'Neue Teile' : 'Leg bereit'}</h2>`;
+  el.innerHTML = `<p class="gross">${l.ziel}</p><p>Dauer: ${DAUER[n]} (grob geschätzt).</p>${n > 1 && n < 6 ? '<div class="warnung"><p><b>Zuerst USB abziehen.</b> Was schon steckt, bleibt stecken.</p></div>' : ''}<h2>${n === 6 ? 'Neue Teile' : 'Leg bereit'}</h2>`;
   if (n === 6) { el.insertAdjacentHTML('beforeend', '<p>Keine. Alles steckt schon.</p>'); fertig(); return; }
   liste(el, 'ziel' + n, TEILELISTE[n], fertig);
 };
@@ -1855,6 +1865,7 @@ const code = n => (el, fertig) => {
   const neu = n > 1 ? neueZeilen(datei('yaml-' + (n - 1)).split('\n'), datei('yaml-' + n).split('\n')) : new Set();
   codeErklaert(el, 'yaml-' + n, `lektion${n}.yaml`, neu, n === 6 ? LEKTIONEN[5].begriffe.slice(0, 1) : LEKTIONEN[n - 1].begriffe, MARKEN[n], fertig);
 };
+const LOGHILFE = `<details><summary>So öffnest du das Log</summary><div><ol><li>Das Board hat Strom und ist im Device Builder „Online“.</li><li>Dort bei Starterkit ${k('Logs')} klicken. Fragt er nach dem Weg, nimm den über das Netzwerk.</li><li>Kurz warten, bis Zeilen erscheinen. Fehlt der I²C-Scan, RST drücken und ${k('Logs')} noch einmal öffnen.</li><li>Nur die passenden Zeilen kopieren, ohne WLAN-Namen.</li></ol></div></details>`;
 const validateHilfe = id => `<details><summary>„Validate“ meldet einen Fehler</summary><div><p>Prüfe zuerst: Steht wirklich nur der eingefügte Text im Feld? Fehlt ein Eintrag in den Secrets? Sonst hilft die KI. Füge die Meldung bei den eckigen Klammern ein.</p>${promptKnopf(PRUEFPROMPT, id, 'Prompt mit Datei kopieren')}</div></details>`;
 const aufspielen = n => (el, fertig) => {
   liste(el, 'auf' + n, [
@@ -1874,8 +1885,8 @@ const echt = n => (el, fertig) => {
   const m = $('.meldung', el), h = $('[data-hilfe]', el);
   const zeige = () => {
     const f = l.fehler[i];
-    h.innerHTML = f ? `<div class="karte"><p style="color:var(--leise);margin-bottom:6px">Prüfung ${i + 1} von ${l.fehler.length}</p><h2>${f[0]}?</h2><p class="gross">${f[1]}</p><div class="reihe"><button type="button" data-a="ja">Jetzt klappt es</button><button type="button" data-a="weiter">Trifft nicht zu, weiter</button></div></div>`
-      : `<div class="karte"><h2>Jetzt hilft die KI</h2><p>Ergänze, was in eckigen Klammern steht.</p><div class="zitat">${mitCode(hp)}</div><div class="reihe">${promptKnopf(hp, 'yaml-' + n, 'Prompt mit Datei kopieren')}<button type="button" data-a="nein">Prüfungen noch einmal</button></div></div>`;
+    h.innerHTML = f ? `<div class="karte"><p style="color:var(--leise);margin-bottom:6px">Prüfung ${i + 1} von ${l.fehler.length}</p><h2>${f[0]}?</h2><p class="gross">${f[1]}</p>${/im log/i.test(f[1]) ? LOGHILFE : ''}<div class="reihe"><button type="button" data-a="ja">Jetzt klappt es</button><button type="button" data-a="weiter">Trifft nicht zu, weiter</button></div></div>`
+      : `<div class="karte"><h2>Jetzt hilft die KI</h2><p>Ergänze, was in eckigen Klammern steht.</p><div class="zitat">${mitCode(hp)}</div>${/zeilen/i.test(hp) ? LOGHILFE : ''}<div class="reihe">${promptKnopf(hp, 'yaml-' + n, 'Prompt mit Datei kopieren')}<button type="button" data-a="nein">Prüfungen noch einmal</button></div></div>`;
   };
   el.addEventListener('click', e => {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
@@ -1887,6 +1898,7 @@ const uebung = (n, i) => (el, fertig) => {
   const w = LEKTIONEN[n - 1].werkstatt;
   el.innerHTML = i ? '' : `<p>${w.text}</p>`;
   const b = document.createElement('div'); el.append(b); AUFGABEN[w.aufgaben[i].art](b, w.aufgaben[i], fertig);
+  if (w.aufgaben[i].art === 'log') el.insertAdjacentHTML('beforeend', LOGHILFE);
 };
 const kirunde = (n, haupt) => (el, fertig) => {
   const l = LEKTIONEN[n - 1], p = l.prompts[haupt], id = n === 6 ? 'yaml-automation' : 'yaml-' + n;
@@ -1902,7 +1914,7 @@ const kirunde = (n, haupt) => (el, fertig) => {
   const mehr = l.prompts.filter((_, i) => i !== haupt && !(n === 6 && i === 2));
   el.insertAdjacentHTML('beforeend', `${n > 1 && n < 6 ? '<p>Die nächste Lektion ersetzt den ganzen Text wieder. Deine eigene Fassung bleibt dir als Datei.</p>' : ''}
     <details><summary>Weitere Prompts</summary><div>${mehr.map(q => `<h3>${q[0]}</h3><div class="zitat">${mitCode(q[1])}</div><div class="reihe" style="margin-bottom:20px">${promptKnopf(q[1], q[2] ? (q[2] === 2 ? 'yaml-automation' : 'yaml-' + n) : '')}</div>`).join('')}</div></details>
-    <details><summary>Ohne KI versuchen</summary><div><p>${l.zusatz[0]}</p><details><summary>Lösungsidee</summary><div><pre tabindex="0"><code>${esc(l.zusatz[1])}</code></pre><p style="margin-top:10px">Nur ein Ausschnitt, nicht am Gerät getestet. Achte auf die Einrückung.</p></div></details></div></details>`);
+    <details><summary>Ohne KI versuchen</summary><div><p>${l.zusatz[0]}</p><details><summary>Lösungsidee</summary><div><pre tabindex="0"><code>${esc(l.zusatz[1])}</code></pre><p style="margin-top:10px">Nur ein Ausschnitt, ${n < 6 ? 'mit „Validate“ geprüft, aber ' : ''}nicht am Gerät getestet. Achte auf die Einrückung.</p></div></details></div></details>`);
 };
 const fragen = n => (el, fertig) => quiz(el, n, fertig);
 const stecken = n => (el, fertig) => steckSpiel(el, n, fertig);
@@ -1972,12 +1984,13 @@ const uebersicht = () => `<h1 tabindex="-1">Übersicht</h1><p>${WEG.filter(s => 
 const nachschlagen = () => {
   const auf = (t, i, o) => `<details ${o ? 'open' : ''}><summary>${t}</summary><div>${i}</div></details>`;
   return `<h1 tabindex="-1">Nachschlagen</h1><p><a class="knopf haupt" href="#${stand.schritt}">Zurück zu deinem Schritt</a></p>
-  ${auf('Pinbild', `<div class="zwei"><div class="matte">${aufbau(1, false)}</div><div><table><thead><tr><th scope="col">Pin</th><th scope="col">Wofür</th></tr></thead><tbody>${[['GPIO3', 'LED, über einen Widerstand'], ['GPIO5', 'Taster'], ['GPIO9', 'LED-Streifen DIN'], ['GPIO11', 'Sensor SDA'], ['GPIO12', 'Sensor SCL'], ['GPIO15', 'blaue LED auf dem Board (innere Reihe)'], ['3V3', '3,3 V für den Sensor, über den linken Plus-Streifen'], ['VBUS', '5 V, nur für den LED-Streifen, direkt'], ['GND', 'Minuspol, über den rechten Minus-Streifen']].map(z => `<tr><td><b>${z[0]}</b></td><td>${z[1]}</td></tr>`).join('')}</tbody></table>
+  ${auf('Pinbild', `<div class="zwei"><div class="matte">${aufbau(1, false)}</div><div><table><thead><tr><th scope="col">Pin</th><th scope="col">Wofür</th></tr></thead><tbody>${[['GPIO3', 'LED, über einen Widerstand'], ['GPIO5', 'Taster'], ['GPIO9', 'LED-Streifen DIN'], ['GPIO11', 'Sensor SDA'], ['GPIO12', 'Sensor SCL'], ['GPIO15', 'blaue LED auf dem Board (innere Reihe)'], ['3V3', '3,3 V für den Sensor, über den linken Plus-Streifen'], ['VBUS', '5 V, nur für den LED-Streifen, direkt'], ['GND', 'Minuspol, über den rechten Minus-Streifen']].map(z => `<tr><td><b>${z[0]}</b></td><td>${z[1]}${pinPlatz(z[0].replace('GPIO', '')) ? `<br><small>${pinPlatz(z[0].replace('GPIO', ''))}</small>` : ''}</td></tr>`).join('')}</tbody></table>
     <p>Gezeigt ist die äußere Reihe, Bauteile oben, USB unten. Auf der Unterseite des Boards stehen die Nummern paarweise, außen und innen. An GPIO0, 45 und 46 wird nichts angesteckt: Sie bestimmen, wie der Chip startet.</p></div></div>`, true)}
   ${auf('Alles gesteckt', `<div class="matte">${aufbau(5, false)}</div>`)}
   ${auf('Sicherheitsregeln', SICHERHEIT)}
   ${auf('Fehlersuche', LEKTIONEN.map((l, i) => `<h3>Lektion ${i + 1}: ${l.titel}</h3><dl class="stapel">${l.fehler.map(f => `<dt>${f[0]}</dt><dd>${f[1]}</dd>`).join('')}</dl>`).join(''))}
-  ${auf('Alle Dateien', `<p>${UNGETESTET.replace('Diese Datei ist', 'Die Dateien sind').replace('Sie wurde', 'Sie wurden')} Auch die Automation ist ungetestet. Deshalb immer zuerst „Validate“.</p>${[1, 2, 3, 4, 5, 6].map(n => auf(`lektion${n}.yaml`, codeBlock('yaml-' + n))).join('')}${auf('lueftungs-erinnerung.yaml', codeBlock('yaml-automation'))}${auf('secrets.example.yaml', codeBlock('yaml-secrets'))}`)}
+  ${auf('Log öffnen', LOGHILFE.replace('<details>', '<details open>'))}
+  ${auf('Alle Dateien', `<p>${'Die sechs Lektionsdateien haben „Validate“ mit ESPHome 2026.12.2 bestanden. Auf einem Board wurden sie noch nicht getestet.'} Auch die Automation ist ungetestet. Deshalb immer zuerst „Validate“.</p>${[1, 2, 3, 4, 5, 6].map(n => auf(`lektion${n}.yaml`, codeBlock('yaml-' + n))).join('')}${auf('lueftungs-erinnerung.yaml', codeBlock('yaml-automation'))}${auf('secrets.example.yaml', codeBlock('yaml-secrets'))}`)}
   ${auf('Wörter', `<dl class="stapel">${Object.values(WOERTER).map(w => `<dt>${w[0]}</dt><dd>${w[1]}</dd>`).join('')}</dl>`)}
   ${auf('Über diese Seite', `<p>Diese Seite sendet nichts und ruft keine KI auf. Dein Fortschritt bleibt in diesem Browser. Alles, was hier leuchtet, ist eine Simulation.</p><p>Stand 2026-12-23. Knöpfe können in neuen Versionen anders heißen. Die Knöpfe des Device Builders stammen aus dessen Übersetzungsdatei, die deutschen Namen in Home Assistant sind nicht an einer laufenden Installation geprüft.</p>
     <p>Quellen, falls du tiefer einsteigen willst: <a href="https://esphome.io/" target="_blank" rel="noopener">ESPHome</a>, <a href="https://www.home-assistant.io/docs/automation/trigger/" target="_blank" rel="noopener">Auslöser in Home Assistant</a>, <a href="https://www.wemos.cc/en/latest/s2/s2_mini.html" target="_blank" rel="noopener">Hersteller des Boards</a>.</p>`)}`;
