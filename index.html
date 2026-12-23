@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Starterkit Lernwerkstatt</title>
+<meta name="claude:search" content="Interaktive Lernumgebung in sechs Lektionen zu ESP32-S2 mini, ESPHome und Home Assistant. Man verkabelt ein gezeichnetes Steckbrett, probiert LED, Taster, Sensor und LED-Streifen in einer Browser-Simulation aus, kopiert YAML und löst Quizfragen. In jeder Lektion gibt es eine Prompt-Werkstatt zum Programmieren mit KI. Sachlicher Kurs für Erwachsene mit nummerierter Lektionsübersicht; auch: Smart-Home-Einsteigerkurs.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#181713);
+  --ink:light-dark(#1b1a17,#f4f0e4);
+  --leise:light-dark(#5b574c,#bdb6a3);
+  --feld:light-dark(#f7f1de,#26231b);
+  --linie:light-dark(#d8cfb4,#4a4536);
+  --gelb:light-dark(#ffc61a,#e2aa0a);
+  --rot:light-dark(#c0201a,#ff8a80);
+  --blau:light-dark(#1a4fe0,#9ab6ff);
+  --ok:light-dark(#0b6e38,#6fdb9f);
+  --neu:light-dark(#ffeeb0,#4a3b0c);
+  --tinte:#1b1a17;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding:76px 0 96px}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:17px/1.5 "Avenir Next","Nunito","Ubuntu","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.12;margin:0 0 .5em;text-wrap:balance;hyphens:auto}
+h1{font-size:clamp(28px,4.6vw,44px);font-weight:800;letter-spacing:-.02em}
+h1:focus{outline:none}
+h2{font-size:clamp(22px,3vw,28px);font-weight:800}
+h3{font-size:19px}
+p,ul,ol{margin:0 0 .9em}
+p,li{max-width:62ch}
+a{color:var(--blau)}
+code,pre{font-family:ui-monospace,"Ubuntu Mono",Consolas,monospace;font-size:14.5px}
+code{overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--blau);outline-offset:3px}
+[hidden]{display:none!important}
+
+/* Aufbau: Kopfleiste, ein Schritt, Fußleiste */
+.innen{max-width:1120px;margin:auto;width:100%}
+.leiste{position:sticky;top:0;z-index:5;background:var(--tinte);color:#fff;padding:4px max(4vw,16px)}
+.leiste .innen{display:flex;gap:0 18px;align-items:center}
+.leiste a{color:#fff;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.leiste .titel{font-weight:800;margin-right:auto}
+.leiste a:hover{text-decoration:underline;text-underline-offset:5px}
+.leiste :focus-visible{outline-color:#ffc61a}
+.weg{height:6px;background:var(--linie)}
+.weg i{display:block;height:100%;background:var(--gelb)}
+#seite{flex:1;padding:clamp(20px,3.5vw,44px) max(4vw,16px) 40px}
+.wo{color:var(--leise);font-weight:700;font-size:15px;margin-bottom:6px}
+.fuss{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:2px solid var(--linie);padding:10px max(4vw,16px)}
+.fuss .innen{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.fuss span{color:var(--leise);font-size:15px;text-align:center}
+.fuss button{min-width:112px}
+.zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3.5vw,44px);align-items:start}
+.gross{font-size:20px;line-height:1.4}
+
+/* Knöpfe und Regler */
+button,.knopf{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.knopf:hover{background:var(--feld)}
+button.haupt,.knopf.haupt,button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+.reihe{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=range]{width:100%;min-height:36px;accent-color:var(--blau)}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--blau);flex:none;margin:0}
+select,input[type=color]{font:inherit;min-height:44px;border:2px solid var(--linie);border-radius:8px;background:var(--bg);color:var(--ink);padding:4px 10px}
+input[type=color]{width:72px;padding:4px}
+fieldset{border:0;margin:0;padding:0}
+label.wahl{display:flex;gap:12px;align-items:center;min-height:44px}
+
+/* Klickwege: so sehen Knöpfe in anderen Programmen aus */
+.k{display:inline-block;background:var(--feld);border:1px solid var(--linie);border-bottom-width:3px;border-radius:7px;padding:1px 8px;font-weight:700;font-size:.93em;line-height:1.45}
+
+/* Abhaken */
+.liste{list-style:none;padding:0;margin:0 0 18px;border-top:1px solid var(--linie)}
+.liste>li{display:flex;gap:14px;padding:13px 0;border-bottom:1px solid var(--linie);max-width:none}
+.liste>li>div{flex:1}
+.liste>li:has(>input:checked)>div{color:var(--leise)}
+.liste p{margin:.4em 0 0}
+.liste .reihe{margin-top:10px}
+
+/* Rückmeldungen */
+.meldung{min-height:1.6em;margin:12px 0;font-weight:600}
+.meldung.gut{color:var(--ok)}
+.meldung.schlecht{color:var(--rot)}
+.warnung{border:3px solid var(--rot);border-radius:12px;padding:12px 16px;margin:0 0 18px}
+.warnung p:last-child{margin:0}
+.notiz{background:var(--neu);border-radius:10px;padding:12px 16px;margin:14px 0}
+.notiz p:last-child{margin:0}
+.woerter{margin:28px 0 0;padding-top:14px;border-top:2px solid var(--linie);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px 28px}
+.woerter dt,dl.stapel dt{font-weight:800}
+.woerter dd,dl.stapel dd{margin:0 0 10px;max-width:62ch}
+
+/* Antippen und Aufdecken */
+.karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.karten button{flex-direction:column;gap:6px;padding:12px 8px;border-color:var(--linie);text-align:center;line-height:1.2;hyphens:auto}
+.karten button.gesehen{border-color:var(--ok)}
+.karten button[aria-pressed=true]{background:var(--neu);color:var(--ink);border-color:var(--ink)}
+.karten svg{width:84px;height:60px}
+.kette{counter-reset:k;list-style:none;padding:0;display:grid;gap:10px}
+.kette button{width:100%;justify-content:flex-start;text-align:left;border-color:var(--linie)}
+.kette button[aria-pressed=true]{background:var(--neu);color:var(--ink);border-color:var(--ink)}
+
+/* Code */
+pre{margin:0;padding:14px;overflow:auto;background:var(--feld);border-radius:12px;line-height:1.5;tab-size:2;max-height:min(56vh,520px)}
+pre .z{display:block;padding:0 6px;min-height:1.5em;width:max-content;min-width:100%}
+pre .neu{background:var(--neu);box-shadow:inset 4px 0 0 var(--gelb)}
+pre .an{outline:2px solid var(--blau);outline-offset:-1px}
+pre .komm{color:var(--leise)}
+pre button.z{all:unset;display:block;box-sizing:border-box;width:100%;padding:5px 8px;cursor:pointer;white-space:pre-wrap;border-radius:6px}
+pre button.z:hover{background:var(--neu)}
+pre button.z:focus-visible{outline:3px solid var(--blau);outline-offset:-3px}
+pre button.z.gut{background:var(--ok);color:var(--bg)}
+pre button.z.schlecht{text-decoration:line-through;opacity:.65}
+
+table{border-collapse:collapse;width:100%;margin-bottom:16px}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--linie);vertical-align:top}
+details{border-top:2px solid var(--linie)}
+details:last-of-type{border-bottom:2px solid var(--linie)}
+summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
+details>div{padding-bottom:14px}
+
+/* Zeichnung */
+.matte{background:#ffe9a6;border-radius:16px;padding:10px}
+.matte svg{display:block;width:100%;max-height:min(66vh,640px);margin:auto}
+.matte text{font-family:inherit;font-weight:700}
+.draht{fill:none;stroke-linecap:round;stroke-width:4.5}
+.ziel{cursor:pointer;fill:transparent}
+.ziel:hover{fill:#ffc61a;fill-opacity:.55}
+.puls{animation:puls 1.1s ease-in-out infinite alternate}
+@keyframes puls{to{opacity:.3}}
+.pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.pins button{padding:4px;font-size:15px}
+.loch{fill:#6d695e;cursor:pointer}
+.loch.an{fill:#1a4fe0;stroke:#1a4fe0;stroke-width:5}
+
+/* Simulation */
+.karte{border:2px solid var(--linie);border-radius:14px;padding:16px;margin-bottom:16px}
+.karte h3{margin-bottom:10px}
+.geraet{border-top:1px solid var(--linie);padding:10px 0}
+.geraet .reihe{justify-content:space-between}
+.wert{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.verlauf{width:100%;height:48px;display:block}
+.missionen{list-style:none;padding:0;margin:0}
+.missionen li{padding:5px 0 5px 34px;position:relative}
+.missionen li::before{content:"";position:absolute;left:0;top:7px;width:20px;height:20px;border:2px solid var(--ink);border-radius:50%}
+.missionen li.ok::before{background:var(--ok);border-color:var(--ok)}
+.missionen li.ok::after{content:"";position:absolute;left:8px;top:10px;width:6px;height:11px;border:solid var(--bg);border-width:0 3px 3px 0;transform:rotate(45deg)}
+
+/* Übungen */
+.antworten{display:grid;gap:8px;margin:12px 0}
+.antworten button,.bausteine button{justify-content:flex-start;text-align:left;font-weight:500}
+.antworten button.gut{border-color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+.antworten button.schlecht{border-color:var(--rot);opacity:.7}
+.bausteine{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.zitat{background:var(--feld);border-radius:12px;padding:14px;white-space:pre-wrap;margin:12px 0;overflow-wrap:anywhere}
+.frage{background:var(--feld);border-radius:14px;padding:22px;font-size:20px;font-weight:700;line-height:1.35;margin-bottom:14px;overflow-wrap:anywhere}
+.streifenwahl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.streifenwahl button{padding:8px;border-color:var(--linie)}
+.streifenwahl button.gut{border-color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+.streifenwahl button.schlecht{border-color:var(--rot)}
+.streifenwahl svg{width:100%;height:auto}
+
+/* Übersicht */
+.kapitel{list-style:none;padding:0;margin:0;border-top:1px solid var(--linie)}
+.kapitel li{max-width:none;border-bottom:1px solid var(--linie)}
+.kapitel summary{display:flex;justify-content:space-between;gap:16px;align-items:center}
+.kapitel details{border:0}
+.kapitel ol{padding-left:26px}
+.kapitel ol li{border:0}
+.kapitel ol a{display:inline-flex;min-height:40px;align-items:center}
+.kapitel small{color:var(--leise);font-size:15px;font-weight:500;white-space:nowrap}
+
+@media(max-width:820px){.zwei{grid-template-columns:minmax(0,1fr)}.textvor>:last-child{order:-1}.matte svg{max-height:min(58vh,520px)}}
+@media(max-width:480px){body{font-size:16px}.karten{grid-template-columns:repeat(2,minmax(0,1fr))}.leiste .innen{gap:0 14px}.fuss button{min-width:96px;padding-inline:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}.draht.puls{stroke-width:8}}
+</style>
+</head>
+<body>
+<header class="leiste"><div class="innen"><span class="titel">Starterkit</span><a href="#uebersicht">Übersicht</a><a href="#nachschlagen">Nachschlagen</a></div></header>
+<div class="weg" role="progressbar" aria-label="Fortschritt" aria-valuemin="1"><i style="width:0"></i></div>
+<main id="seite"><noscript><p>Diese Lernumgebung braucht JavaScript.</p></noscript></main>
+<nav class="fuss" aria-label="Schritte"><div class="innen"><button type="button" id="zurueck">Zurück</button><span id="zaehler"></span><button type="button" id="vor">Weiter</button></div></nav>
+
+<!-- Originaldateien aus esphome/ und docs/, Zeichen für Zeichen übernommen -->
+<script type="text/plain" id="yaml-1"># Lektion 1: Hallo, Board-LED
+# Board: ESP32-S2 mini. Geprüft gegen die Doku zu ESPHome 2026.12.0, nicht kompiliert.
+
+esphome:
+  name: starterkit
+  friendly_name: Starterkit
+
+esp32:
+  variant: esp32s2
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Starterkit Fallback"
+    password: !secret fallback_password
+
+captive_portal:
+
+output:
+  # blaue LED auf dem Board (GPIO15)
+  - platform: ledc
+    id: board_ausgang
+    pin: GPIO15
+
+light:
+  - platform: monochromatic
+    name: "Board-LED"
+    output: board_ausgang
+    restore_mode: ALWAYS_OFF
+    effects:
+      - pulse:
+</script>
+<script type="text/plain" id="yaml-2"># Lektion 2: Eine eigene LED
+# Board: ESP32-S2 mini. Geprüft gegen die Doku zu ESPHome 2026.12.0, nicht kompiliert.
+
+esphome:
+  name: starterkit
+  friendly_name: Starterkit
+
+esp32:
+  variant: esp32s2
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Starterkit Fallback"
+    password: !secret fallback_password
+
+captive_portal:
+
+output:
+  # blaue LED auf dem Board (GPIO15)
+  - platform: ledc
+    id: board_ausgang
+    pin: GPIO15
+  # LED auf dem Steckbrett
+  - platform: ledc
+    id: led_ausgang
+    pin: GPIO3
+
+light:
+  - platform: monochromatic
+    name: "Board-LED"
+    output: board_ausgang
+    restore_mode: ALWAYS_OFF
+    effects:
+      - pulse:
+  - platform: monochromatic
+    id: steck_led
+    name: "Steckbrett-LED"
+    output: led_ausgang
+    restore_mode: ALWAYS_OFF
+    effects:
+      - strobe:
+          name: "Blinken"
+</script>
+<script type="text/plain" id="yaml-3"># Lektion 3: Ein Taster
+# Board: ESP32-S2 mini. Geprüft gegen die Doku zu ESPHome 2026.12.0, nicht kompiliert.
+
+esphome:
+  name: starterkit
+  friendly_name: Starterkit
+
+esp32:
+  variant: esp32s2
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Starterkit Fallback"
+    password: !secret fallback_password
+
+captive_portal:
+
+output:
+  # blaue LED auf dem Board (GPIO15)
+  - platform: ledc
+    id: board_ausgang
+    pin: GPIO15
+  # LED auf dem Steckbrett
+  - platform: ledc
+    id: led_ausgang
+    pin: GPIO3
+
+light:
+  - platform: monochromatic
+    name: "Board-LED"
+    output: board_ausgang
+    restore_mode: ALWAYS_OFF
+    effects:
+      - pulse:
+  - platform: monochromatic
+    id: steck_led
+    name: "Steckbrett-LED"
+    output: led_ausgang
+    restore_mode: ALWAYS_OFF
+    effects:
+      - strobe:
+          name: "Blinken"
+
+binary_sensor:
+  - platform: gpio
+    name: "Taster"
+    pin:
+      number: GPIO5
+      mode:
+        input: true
+        pullup: true
+      inverted: true # gedrückt = an
+    filters:
+      - delayed_on: 20ms # gegen Kontaktprellen
+    on_press:
+      - light.toggle: steck_led
+</script>
+<script type="text/plain" id="yaml-4"># Lektion 4: Temperatur und Luftfeuchtigkeit
+# Board: ESP32-S2 mini. Geprüft gegen die Doku zu ESPHome 2026.12.0, nicht kompiliert.
+
+esphome:
+  name: starterkit
+  friendly_name: Starterkit
+
+esp32:
+  variant: esp32s2
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Starterkit Fallback"
+    password: !secret fallback_password
+
+captive_portal:
+
+output:
+  # blaue LED auf dem Board (GPIO15)
+  - platform: ledc
+    id: board_ausgang
+    pin: GPIO15
+  # LED auf dem Steckbrett
+  - platform: ledc
+    id: led_ausgang
+    pin: GPIO3
+
+light:
+  - platform: monochromatic
+    name: "Board-LED"
+    output: board_ausgang
+    restore_mode: ALWAYS_OFF
+    effects:
+      - pulse:
+  - platform: monochromatic
+    id: steck_led
+    name: "Steckbrett-LED"
+    output: led_ausgang
+    restore_mode: ALWAYS_OFF
+    effects:
+      - strobe:
+          name: "Blinken"
+
+binary_sensor:
+  - platform: gpio
+    name: "Taster"
+    pin:
+      number: GPIO5
+      mode:
+        input: true
+        pullup: true
+      inverted: true # gedrückt = an
+    filters:
+      - delayed_on: 20ms # gegen Kontaktprellen
+    on_press:
+      - light.toggle: steck_led
+
+i2c:
+  sda: GPIO11
+  scl: GPIO12
+  scan: true # zeigt im Log die gefundenen Adressen
+
+sensor:
+  # Zwei Chips auf einem Modul
+  - platform: aht10
+    variant: AHT20
+    temperature:
+      name: "Temperatur"
+    humidity:
+      name: "Luftfeuchtigkeit"
+      accuracy_decimals: 1
+    update_interval: 30s
+  - platform: bmp280_i2c
+    address: 0x77 # manche Module: 0x76
+    pressure:
+      name: "Luftdruck"
+    update_interval: 30s
+</script>
+<script type="text/plain" id="yaml-5"># Lektion 5: Ein LED-Streifen
+# Board: ESP32-S2 mini. Geprüft gegen die Doku zu ESPHome 2026.12.0, nicht kompiliert.
+
+esphome:
+  name: starterkit
+  friendly_name: Starterkit
+
+esp32:
+  variant: esp32s2
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Starterkit Fallback"
+    password: !secret fallback_password
+
+captive_portal:
+
+output:
+  # blaue LED auf dem Board (GPIO15)
+  - platform: ledc
+    id: board_ausgang
+    pin: GPIO15
+  # LED auf dem Steckbrett
+  - platform: ledc
+    id: led_ausgang
+    pin: GPIO3
+
+light:
+  - platform: monochromatic
+    name: "Board-LED"
+    output: board_ausgang
+    restore_mode: ALWAYS_OFF
+    effects:
+      - pulse:
+  - platform: monochromatic
+    id: steck_led
+    name: "Steckbrett-LED"
+    output: led_ausgang
+    restore_mode: ALWAYS_OFF
+    effects:
+      - strobe:
+          name: "Blinken"
+  # 4 LEDs WS2812B, 5 V. Datenleitung an GPIO9.
+  - platform: esp32_rmt_led_strip
+    name: "LED-Streifen"
+    chipset: ws2812
+    channel_colors: GRB
+    pin: GPIO9
+    num_leds: 4
+    # Begrenzt jede Farbe auf 40 %, damit der Strom über USB reicht. Nicht erhöhen.
+    color_correct: [40%, 40%, 40%]
+    restore_mode: ALWAYS_OFF
+    effects:
+      - addressable_rainbow:
+      - addressable_color_wipe:
+
+binary_sensor:
+  - platform: gpio
+    name: "Taster"
+    pin:
+      number: GPIO5
+      mode:
+        input: true
+        pullup: true
+      inverted: true # gedrückt = an
+    filters:
+      - delayed_on: 20ms # gegen Kontaktprellen
+    on_press:
+      - light.toggle: steck_led
+
+i2c:
+  sda: GPIO11
+  scl: GPIO12
+  scan: true # zeigt im Log die gefundenen Adressen
+
+sensor:
+  # Zwei Chips auf einem Modul
+  - platform: aht10
+    variant: AHT20
+    temperature:
+      name: "Temperatur"
+    humidity:
+      name: "Luftfeuchtigkeit"
+      accuracy_decimals: 1
+    update_interval: 30s
+  - platform: bmp280_i2c
+    address: 0x77 # manche Module: 0x76
+    pressure:
+      name: "Luftdruck"
+    update_interval: 30s
+</script>
+<script type="text/plain" id="yaml-6"># Lektion 6: Die Lüftungs-Erinnerung
+# Board: ESP32-S2 mini. Geprüft gegen die Doku zu ESPHome 2026.12.0, nicht kompiliert.
+
+esphome:
+  name: starterkit
+  friendly_name: Starterkit
+
+esp32:
+  variant: esp32s2
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Starterkit Fallback"
+    password: !secret fallback_password
+
+captive_portal:
+
+output:
+  # blaue LED auf dem Board (GPIO15)
+  - platform: ledc
+    id: board_ausgang
+    pin: GPIO15
+  # LED auf dem Steckbrett
+  - platform: ledc
+    id: led_ausgang
+    pin: GPIO3
+
+light:
+  - platform: monochromatic
+    name: "Board-LED"
+    output: board_ausgang
+    restore_mode: ALWAYS_OFF
+    effects:
+      - pulse:
+  - platform: monochromatic
+    id: steck_led
+    name: "Steckbrett-LED"
+    output: led_ausgang
+    restore_mode: ALWAYS_OFF
+    effects:
+      - strobe:
+          name: "Blinken"
+  # 4 LEDs WS2812B, 5 V. Datenleitung an GPIO9.
+  - platform: esp32_rmt_led_strip
+    name: "LED-Streifen"
+    chipset: ws2812
+    channel_colors: GRB
+    pin: GPIO9
+    num_leds: 4
+    # Begrenzt jede Farbe auf 40 %, damit der Strom über USB reicht. Nicht erhöhen.
+    color_correct: [40%, 40%, 40%]
+    restore_mode: ALWAYS_OFF
+    effects:
+      - addressable_rainbow:
+      - addressable_color_wipe:
+
+binary_sensor:
+  - platform: gpio
+    name: "Taster"
+    pin:
+      number: GPIO5
+      mode:
+        input: true
+        pullup: true
+      inverted: true # gedrückt = an
+    filters:
+      - delayed_on: 20ms # gegen Kontaktprellen
+    on_press:
+      - light.toggle: steck_led
+
+i2c:
+  sda: GPIO11
+  scl: GPIO12
+  scan: true # zeigt im Log die gefundenen Adressen
+
+sensor:
+  # Zwei Chips auf einem Modul
+  - platform: aht10
+    variant: AHT20
+    temperature:
+      name: "Temperatur"
+    humidity:
+      name: "Luftfeuchtigkeit"
+      accuracy_decimals: 1
+    update_interval: 30s
+  - platform: bmp280_i2c
+    address: 0x77 # manche Module: 0x76
+    pressure:
+      name: "Luftdruck"
+    update_interval: 30s
+  # Neu: WLAN-Empfang, damit du siehst, ob der Standort gut ist
+  - platform: wifi_signal
+    name: "WLAN-Signal"
+    update_interval: 60s
+</script>
+<script type="text/plain" id="yaml-secrets"># Vorlage. Nur Platzhalter, keine echten Zugangsdaten.
+# Kopiere die Zeilen in die secrets.yaml (Device Builder: "Secrets") und ersetze die Werte.
+wifi_ssid: "NAME-DEINES-WLANS"
+wifi_password: "DEIN-WLAN-PASSWORT"
+# 32 zufällige Bytes, Base64. Erzeugen: https://esphome.io/components/api/
+api_key: "HIER-EIGENEN-SCHLUESSEL-EINFUEGEN"
+# Passwort für den Not-Hotspot, mindestens 8 Zeichen
+fallback_password: "MINDESTENS-8-ZEICHEN"
+</script>
+<script type="text/plain" id="yaml-automation"># Home-Assistant-Automation für Lektion 6 (nicht für ESPHome).
+# Warnt am LED-Streifen (rot) und lässt die Steckbrett-LED blinken.
+# Ohne Streifen bleibt einfach die blinkende LED.
+# Entity-IDs prüfen: Einstellungen > Geräte & Dienste > ESPHome > Starterkit.
+alias: "Starterkit: Lüftungs-Erinnerung"
+mode: single
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.starterkit_luftfeuchtigkeit
+    above: 60
+    for: "00:05:00"
+    id: feucht
+  - trigger: numeric_state
+    entity_id: sensor.starterkit_luftfeuchtigkeit
+    below: 55
+    id: trocken
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: feucht
+        sequence:
+          - action: light.turn_on
+            target:
+              entity_id: light.starterkit_led_streifen
+            data:
+              rgb_color: [255, 0, 0]
+              brightness_pct: 60
+          - action: light.turn_on
+            target:
+              entity_id: light.starterkit_steckbrett_led
+            data:
+              effect: "Blinken"
+          - action: persistent_notification.create
+            data:
+              notification_id: starterkit_lueften
+              title: "Bitte lüften"
+              message: >-
+                Luftfeuchtigkeit: {{ states('sensor.starterkit_luftfeuchtigkeit') }} %
+      - conditions:
+          - condition: trigger
+            id: trocken
+        sequence:
+          - action: light.turn_off
+            target:
+              entity_id:
+                - light.starterkit_led_streifen
+                - light.starterkit_steckbrett_led
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: starterkit_lueften
+</script>
+
+<script>
+{
+/* ---------- Inhalte der Lektionen ---------- */
+const LEKTIONEN = [
+{
+  titel: 'Hallo, Board-LED',
+  ziel: 'Das Board ins WLAN bringen und seine LED aus Home Assistant schalten.',
+  ergebnis: 'In Home Assistant gibt es die Lampe „Board-LED“, dimmbar, mit dem Effekt „Pulse“.',
+  schritte: [
+    {frage: 'Finde GPIO3. Dort kommt später deine LED hin.', ziel: '3', gut: 'Richtig, GPIO3 ist links der zweite Pin von oben.'},
+    {frage: 'Finde GND, den Minuspol.', ziel: 'GND', gut: 'Genau. Jeder Stromkreis braucht den Rückweg zu GND.'},
+    {frage: 'Finde den Pin mit 3,3 V.', ziel: '3V3', gut: 'Richtig. 3V3 versorgt später den Sensor.'},
+    {frage: 'Finde den Pin mit 5 V. Er ist nur für den LED-Streifen da.', ziel: 'VBUS', gut: 'Genau. VBUS führt 5 V und darf nie an einen Signal-Pin.'}
+  ],
+  begriffe: [
+    ['esphome / esp32', 'Name des Geräts und welcher Chip auf dem Board sitzt.'],
+    ['api / ota', 'Die Verbindung zu Home Assistant und die Updates über WLAN, beides verschlüsselt.'],
+    ['!secret', 'Ein Verweis: Der echte Wert steht nur in deiner secrets.yaml.'],
+    ['output: ledc', 'Ein Ausgang, der sehr schnell ein- und ausschaltet. So lässt sich die LED dimmen.'],
+    ['light: monochromatic', 'Eine einfarbige Lampe für Home Assistant. Sie benutzt den Ausgang board_ausgang.']
+  ],
+  missionen: [
+    ['Schalte die Board-LED ein', s => s.board.on],
+    ['Dimme sie auf unter 50 %', s => s.board.on && s.board.b < 50],
+    ['Starte den Effekt „Pulse“', s => s.board.on && s.board.fx === 'Pulse']
+  ],
+  werkstatt: {
+    thema: 'Was darf in den Prompt?',
+    text: 'Eine KI hilft dir besser, wenn sie dein Board und deine Konfiguration kennt. Zugangsdaten braucht sie dafür nie.',
+    aufgaben: [{
+      art: 'sortieren', titel: 'Hinein oder weglassen?',
+      teile: [
+        ['„Mein Board ist ein ESP32-S2 mini.“', true, 'Ohne Board muss die KI raten, welche Pins es gibt.'],
+        ['Die lektion1.yaml mit den Zeilen „!secret …“', true, 'Darin stehen nur Verweise, keine echten Werte.'],
+        ['Deine ausgefüllte secrets.yaml', false, 'Dort stehen WLAN-Passwort und Schlüssel im Klartext.'],
+        ['Die genaue Fehlermeldung von „Validate“', true, 'Der Wortlaut hilft viel mehr als „geht nicht“. Vorher kurz auf private Daten durchsehen.'],
+        ['Der api_key, „damit die KI alles prüfen kann“', false, 'Den Schlüssel braucht niemand außer deinem Gerät und deinem Home Assistant.'],
+        ['„Ich bin neu bei ESPHome, bitte erkläre es einfach.“', true, 'So passt die Antwort zu deinem Wissensstand.']
+      ]
+    }]
+  },
+  prompts: [
+    ['Konfiguration verstehen', 'Ich bin ganz neu bei ESPHome. Erkläre mir diese Konfiguration Block für Block in einfachen Worten. Was bedeutet `ledc`?', 1],
+    ['Hilfe, wenn das Board nicht gefunden wird', 'Mein Board ist ein ESP32-S2 mini. Ich will es zum ersten Mal per USB mit dem ESPHome Device Builder bespielen, aber der Rechner zeigt keinen Anschluss an.\nIch habe schon geprüft: [hier eintragen].\nNenne mir die drei wahrscheinlichsten Ursachen und zu jeder eine Prüfung, die ich gefahrlos selbst machen kann.', 0]
+  ],
+  quiz: [
+    ['Warum muss es ein 2,4-GHz-WLAN sein?', ['Weil 5 GHz zu viel Strom braucht', 'Weil das Board 5 GHz nicht kann', 'Weil Home Assistant nur 2,4 GHz kann'], 1, 'Der Funkteil des ESP32-S2 beherrscht nur 2,4 GHz.'],
+    ['Der Upload ist fertig, aber es passiert nichts. Was zuerst?', ['RST kurz drücken', 'Den api_key neu erzeugen', 'Ein anderes USB-Kabel nehmen'], 0, 'Erst nach RST startet das neue Programm.'],
+    ['Was macht „Validate“?', ['Es spielt das Programm aufs Board', 'Es prüft die Konfiguration, bevor etwas installiert wird', 'Es prüft deine Verkabelung'], 1, 'Validate liest nur die YAML. Falsch gesteckte Kabel oder ein falscher, aber gültiger Pin fallen dabei nicht auf.']
+  ],
+  fehler: [
+    ['Der Rechner zeigt keinen Anschluss', 'Vielleicht kann das Kabel nur laden, oder das Board ist nicht im Download-Modus. Taste 0 halten, USB einstecken, 0 loslassen.'],
+    ['Das Board kommt nicht ins WLAN', 'Name oder Passwort sind falsch, oder das WLAN funkt nur mit 5 GHz. Nach etwa ein bis eineinhalb Minuten öffnet das Board den Hotspot „Starterkit Fallback“.'],
+    ['Nach dem Upload passiert nichts', 'RST einmal drücken.']
+  ],
+  zusatz: ['Gib dem Pulse-Effekt einen eigenen Namen und ändere sein Tempo.', 'effects:\n  - pulse:\n      name: "Atmen"\n      transition_length: 2s\n      update_interval: 2s']
+},
+{
+  titel: 'Eine eigene LED',
+  ziel: 'Deinen ersten Stromkreis stecken und eine LED dimmen.',
+  ergebnis: 'Es gibt eine neue Lampe „Steckbrett-LED“, dimmbar, mit dem Effekt „Blinken“.',
+  begriffe: [
+    ['id: led_ausgang', 'Ein interner Name. Damit finden sich output und light.'],
+    ['pin: GPIO3', 'Muss zu deinem Kabel passen. Genau diese Zahl vergleichst du mit dem Pinbild.'],
+    ['restore_mode: ALWAYS_OFF', 'Nach einem Neustart ist die Lampe immer aus.'],
+    ['strobe', 'Der Effekt schaltet abwechselnd ein und aus. In Home Assistant heißt er „Blinken“.']
+  ],
+  missionen: [
+    ['Dimme die Steckbrett-LED auf 30 % oder weniger', s => s.led.on && !s.flip && s.led.b <= 30],
+    ['Dreh die LED um und schau, was passiert', s => s.flip],
+    ['Dreh sie zurück und starte „Blinken“', s => !s.flip && s.led.on && s.led.fx === 'Blinken']
+  ],
+  werkstatt: {
+    thema: 'Ein Prompt mit allem, was zählt',
+    text: 'Fünf Bausteine tragen fast jede Hardware-Frage: Board, Pins, Ist-Zustand, Ziel und eine Bitte, die dir das Prüfen leichter macht.',
+    aufgaben: [{
+      art: 'vergleich', titel: 'Welcher Prompt bringt dich weiter?',
+      paare: [
+        ['LED geht nicht. Was tun?', 'Meine rote LED am ESP32-S2 mini bleibt dunkel. Sie hängt über 1 kΩ an GPIO3, das andere Bein an GND. In Home Assistant ist die Lampe eingeschaltet. Was kann ich der Reihe nach prüfen?', 1, 'Board, Pin, Aufbau, Ist-Zustand: Damit kann die KI gezielt suchen, statt zu raten.'],
+        ['Ändere nur das Tempo des Effekts „Blinken“. Pins, Namen und IDs bleiben gleich. Zeig mir nur die geänderten Zeilen und erkläre sie.', 'Mach die Konfiguration schöner und besser.', 0, 'Eine klare Grenze verhindert, dass nebenbei Pins oder Namen verändert werden.']
+      ]
+    }, {
+      art: 'bausteine', titel: 'Setz deinen Prompt zusammen',
+      auftrag: 'Du willst, dass deine LED langsamer blinkt. Wähle die Bausteine, die dafür in den Prompt gehören.',
+      teile: [
+        ['Board', 'Ich benutze einen ESP32-S2 mini mit ESPHome 2026.12.'],
+        ['', 'Mein WLAN-Passwort lautet übrigens …', 'Ein Passwort gehört nie in einen Prompt.'],
+        ['Pins', 'Die LED hängt über einen Widerstand an GPIO3.'],
+        ['Ist-Zustand', 'Der Effekt „Blinken“ läuft, wechselt mir aber zu schnell.'],
+        ['', 'Du weißt schon, was ich meine.', 'Die KI kennt deinen Aufbau nicht. Schreib ihn hin.'],
+        ['Ziel', 'Die LED soll 2 Sekunden an und 2 Sekunden aus sein.'],
+        ['Prüfbitte', 'Ändere keine Pins, zeig nur die geänderten Zeilen und erkläre sie.']
+      ]
+    }]
+  },
+  prompts: [
+    ['Vorwiderstand verstehen', 'Erkläre mir, warum diese LED einen Vorwiderstand braucht, und rechne für 3,3 V, eine rote LED und meinen Widerstand den Strom aus. Was unterscheidet `output` und `light`?', 1],
+    ['LED bleibt dunkel', 'Board: ESP32-S2 mini mit ESPHome. Aufbau: GPIO3 → Widerstand [Wert] Ω → langes Bein der LED, kurzes Bein → GND.\nZiel: Die Lampe „Steckbrett-LED“ soll leuchten. Ist-Zustand: Sie ist in Home Assistant eingeschaltet, die LED bleibt aber dunkel.\nFühre mich Schritt für Schritt durch die Fehlersuche. Stelle immer nur eine Frage und warte auf meine Antwort.', 1],
+    ['Langsamer blinken', 'Ich benutze einen ESP32-S2 mini mit ESPHome. Die LED hängt über einen Widerstand an GPIO3.\nDer Effekt „Blinken“ läuft, wechselt mir aber zu schnell. Die LED soll 2 Sekunden an und 2 Sekunden aus sein.\nÄndere keine Pins, zeig nur die geänderten Zeilen und erkläre sie. Sag mir, wo genau sie hingehören.', 1]
+  ],
+  quiz: [
+    ['Wozu dient der Widerstand?', ['Er hält die Spannung am Pin konstant', 'Er begrenzt den Strom durch LED und Pin', 'Er speichert Energie'], 1, 'Ohne ihn fließt zu viel Strom. LED oder Pin können kaputtgehen.'],
+    ['Woran erkennst du den Pluspol einer neuen LED?', ['Am langen Bein', 'Am kurzen Bein', 'An der Farbe'], 0, 'Langes Bein ist Plus. Verkehrt herum bleibt sie hier einfach dunkel.'],
+    ['Beide LED-Beine stecken in derselben kurzen Reihe. Was passiert?', ['Sie leuchtet doppelt so hell', 'Nichts, denn die Reihe überbrückt die LED', 'Sie blinkt'], 1, 'Alle Löcher einer kurzen Reihe sind innen verbunden. Der Strom geht an der LED vorbei.']
+  ],
+  fehler: [
+    ['Die LED bleibt dunkel', 'Meist steckt sie verkehrt herum. Umdrehen schadet hier nicht (USB vorher abziehen).'],
+    ['Immer noch dunkel', 'Schau, ob beide Beine in derselben Reihe stecken und ob GND wirklich am benutzten Minus-Streifen liegt.'],
+    ['Der Minus-Streifen scheint tot', 'Der linke und der rechte Randstreifen sind meist nicht miteinander verbunden, und manche Bretter sind in der Mitte unterbrochen. Bleib auf derselben Seite und in einer Hälfte.']
+  ],
+  zusatz: ['Ändere im Effekt „Blinken“ das Tempo.', 'effects:\n  - strobe:\n      name: "Blinken"\n      colors:\n        - state: true\n          duration: 1s\n        - state: false\n          duration: 1s']
+},
+{
+  titel: 'Ein Taster',
+  ziel: 'Das Gerät reagiert selbst, ohne dass Home Assistant mitmachen muss.',
+  ergebnis: 'Jeder Druck schaltet die Steckbrett-LED um. „Taster“ zeigt an oder aus.',
+  begriffe: [
+    ['pullup: true', 'Hält den Pin im Ruhezustand auf „hoch“. So brauchst du keinen eigenen Widerstand.'],
+    ['inverted: true', 'Drücken zieht den Pin auf „niedrig“. Umgekehrt gelesen heißt das: gedrückt = an.'],
+    ['delayed_on: 20ms', 'Ein Taster „prellt“ kurz beim Drücken. Der Filter wartet das ab.'],
+    ['on_press', 'Was direkt auf dem Gerät passiert, wenn gedrückt wird.']
+  ],
+  missionen: [
+    ['Drück den Taster und schalte die LED ein', s => s.gedrueckt > 0 && s.led.on],
+    ['Trenne Home Assistant und drück noch einmal', s => s.offlineDruck],
+    ['Verbinde Home Assistant wieder', s => s.offlineDruck && s.ha]
+  ],
+  werkstatt: {
+    thema: 'KI-Antworten prüfen',
+    text: 'Eine KI klingt auch dann sicher, wenn etwas nicht stimmt. Pins prüfst du selbst, die Schreibweise prüft „Validate“.',
+    aufgaben: [{
+      art: 'fehler', titel: 'Finde zwei Fehler in dieser Antwort', anzahl: 2,
+      auftrag: 'Gefragt war: kurzer Druck schaltet steck_led, Doppelklick schaltet die Board-LED, keine Pins ändern. Dein Taster hängt an GPIO5, und in deiner Datei hat nur die Steckbrett-LED eine id: steck_led. Klick die falschen Zeilen an. Die Antwort ist ein erfundenes Übungsbeispiel.',
+      zeilen: [
+        'binary_sensor:', '  - platform: gpio', '    name: "Taster"', '    pin:',
+        ['      number: GPIO6', 'Dein Taster hängt an GPIO5. GPIO6 gibt es wirklich, deshalb würde „Validate“ hier nicht meckern.'],
+        '      mode:', '        input: true', '        pullup: true', '      inverted: true', '    filters:', '      - delayed_on: 20ms',
+        '    on_click:', '      min_length: 50ms', '      max_length: 350ms', '      then:', '        - light.toggle: steck_led',
+        '    on_double_click:', '      min_length: 50ms', '      max_length: 350ms', '      then:',
+        ['        - light.toggle: board_led', 'In deiner Konfiguration hat die Board-LED keine id. Es fehlt also „id: board_led“ bei der Lampe. Das würde „Validate“ melden.']
+      ],
+      schluss: 'Merke: „Validate“ findet unbekannte Namen, aber keinen falschen Pin. Den findet nur dein Blick aufs Pinbild.'
+    }]
+  },
+  prompts: [
+    ['Doppelklick einbauen', 'Erweitere diese Konfiguration: kurzer Druck schaltet `steck_led`, Doppelklick schaltet die Board-LED. Erkläre die Änderungen und ändere keine Pins.', 1],
+    ['Eine Antwort gegenprüfen lassen', 'Prüfe deinen letzten Vorschlag gegen meine ursprüngliche Konfiguration: Sind alle Pins gleich geblieben? Gibt es jede `id`, die du verwendest? Liste alle geänderten Zeilen auf und nenne die Seite der ESPHome-Dokumentation, auf der ich es nachlesen kann.', 1]
+  ],
+  quiz: [
+    ['Home Assistant ist aus. Was macht der Taster?', ['Nichts', 'Er schaltet die LED trotzdem', 'Er startet das Board neu'], 1, 'on_press läuft auf dem Gerät selbst.'],
+    ['Warum diagonal gegenüberliegende Beine?', ['Weil je zwei Beine innen schon verbunden sind', 'Weil nur so der Widerstand passt', 'Damit 5 V anliegen'], 0, 'Erwischst du ein verbundenes Paar, zeigt der Taster dauernd „an“.'],
+    ['Die KI schlägt für den Taster GPIO0 vor. Was tust du?', ['Umstecken, die KI weiß es besser', 'Ablehnen: Bei GPIO0, 45 und 46 wird nichts angesteckt', 'Einfach flashen und schauen'], 1, 'Diese Pins bestimmen beim Start das Verhalten des Chips.']
+  ],
+  fehler: [
+    ['„Taster“ ist immer an', 'Du hast zwei Beine erwischt, die innen verbunden sind. Nimm das diagonal gegenüberliegende.'],
+    ['Beim Drücken passiert nichts', 'Oft ist der Taster nicht ganz ins Steckbrett gedrückt. Prüfe auch, ob das Kabel wirklich an GPIO5 steckt.']
+  ],
+  zusatz: ['Ein langer Druck schaltet die Board-LED. Gib ihr dafür zuerst eine id. Achtung: on_press schaltet weiterhin bei jedem Druck auch die Steckbrett-LED um. Wie löst du das?', '# bei der Lampe "Board-LED" ergänzen:\n    id: board_led\n\n# beim Taster ergänzen:\n    on_click:\n      min_length: 1s\n      max_length: 3s\n      then:\n        - light.toggle: board_led']
+},
+{
+  titel: 'Temperatur und Luftfeuchtigkeit',
+  ziel: 'Messwerte in Home Assistant sehen, mit Verlauf.',
+  ergebnis: '„Temperatur“, „Luftfeuchtigkeit“ und „Luftdruck“ ändern sich alle 30 Sekunden.',
+  begriffe: [
+    ['i2c: sda / scl', 'Die zwei Leitungen, die sich beide Sensoren teilen. Jeder hat eine eigene Adresse.'],
+    ['aht10, variant: AHT20', 'Liest Temperatur und Luftfeuchtigkeit. Die Komponente heißt auch für den AHT20 „aht10“.'],
+    ['bmp280_i2c, address: 0x77', 'Liest den Luftdruck. Manche Module nutzen die Adresse 0x76.'],
+    ['update_interval: 30s', 'Alle 30 Sekunden wird gemessen.'],
+    ['accuracy_decimals: 1', 'Eine Nachkommastelle in der Anzeige.']
+  ],
+  missionen: [
+    ['Hauche den Sensor an', s => s.gehaucht],
+    ['Warte, bis ein Messwert über 65 % in Home Assistant ankommt', s => s.gehaucht && s.mess.h > 65],
+    ['Stell die Raumtemperatur auf 25 °C oder mehr und warte auf die Messung', s => s.mess.t >= 25]
+  ],
+  werkstatt: {
+    thema: 'Fehlermeldungen richtig weitergeben',
+    text: 'Ein Log ist Gold wert, wenn du die richtigen Zeilen schickst. Lies es vorher durch: Manches darin geht niemanden etwas an.',
+    aufgaben: [{
+      art: 'log', titel: 'Welche Zeilen gehören in den Prompt?',
+      auftrag: 'Die Temperatur steht auf „unbekannt“. Markiere die drei Zeilen, die bei der Fehlersuche helfen. Das Log ist ein erfundenes Beispiel; der Wortlaut kann bei dir anders sein.',
+      zeilen: [
+        ['[C][wifi]: SSID: „Mein-Heimnetz“', 'privat', 'Der Name deines WLANs ist für diese Frage unwichtig und privat.'],
+        ['[C][i2c.idf]:   SDA Pin: GPIO11', 'wichtig'],
+        ['[C][i2c.idf]: Found i2c device at address 0x77', 'wichtig'],
+        ['[C][logger]: Level: DEBUG', 'egal', 'Schadet nicht, hilft aber auch nicht.'],
+        ['[D][light]: „Board-LED“ Setting: State: OFF', 'egal', 'Die Lampe hat mit dem Sensor nichts zu tun.'],
+        ['[W][component]: aht10.sensor set Warning flag', 'wichtig']
+      ],
+      schluss: 'Dazu gehört noch ein Satz zum Aufbau: „AHT20/BMP280-Modul, SDA an GPIO11, SCL an GPIO12, versorgt mit 3,3 V.“ Fehlt im Scan die Adresse 0x38, antwortet der AHT20 nicht.'
+    }]
+  },
+  prompts: [
+    ['Taupunkt ergänzen', 'Füge dieser Konfiguration einen Taupunkt-Sensor hinzu, der aus Temperatur und Luftfeuchtigkeit berechnet wird. Erkläre die Formel und verwende nur dokumentierte ESPHome-Komponenten.', 1],
+    ['Fehlermeldung weitergeben', 'Board: ESP32-S2 mini mit ESPHome. Sensor: Modul mit AHT20 und BMP280, SDA an GPIO11, SCL an GPIO12, Versorgung 3,3 V.\nErwartet: Messwerte alle 30 Sekunden. Tatsächlich: „unbekannt“.\nDiese Logzeilen passen dazu (private Daten habe ich entfernt):\n[Zeilen einfügen]\nErkläre die Meldung und nenne mir die Prüfungen in sinnvoller Reihenfolge. Ändere noch nichts an der Konfiguration.', 1]
+  ],
+  quiz: [
+    ['Dein Modul hat die Pins in anderer Reihenfolge als die Zeichnung. Was gilt?', ['Die Zeichnung', 'Der Aufdruck auf dem Modul', 'Die Antwort der KI'], 1, 'Module sind verschieden. Lies immer den Aufdruck.'],
+    ['Warum bekommt der Sensor 3,3 V und nicht 5 V?', ['Weil an die Signal-Pins nie 5 V dürfen', 'Weil er mit 5 V grundsätzlich nicht misst', 'Weil VBUS keinen Strom für Sensoren liefert'], 0, 'Mit 5 V versorgt könnte auf der Datenleitung zu viel Spannung an SDA oder SCL liegen.'],
+    ['Welche Info hilft der KI bei „unbekannt“ am meisten?', ['„Es geht nicht.“', 'Dein WLAN-Name', 'Bauform, Pin und die Warnung aus dem Log'], 2, 'Aufbau plus genaue Meldung: damit lässt sich gezielt suchen.']
+  ],
+  fehler: [
+    ['Werte sind „unbekannt“', 'SDA und SCL vertauscht oder ein Kabel locker? Vergleiche mit dem Aufdruck. Im Log zeigt der I²C-Scan die Adressen: erwartet sind 0x38 und 0x77 oder 0x76.'],
+    ['Nur der Luftdruck fehlt', 'Trag in der Konfiguration address: 0x76 statt 0x77 ein.']
+  ],
+  zusatz: ['Korrigiere die Temperatur mit dem Filter offset, wenn du ein Vergleichsthermometer hast. Hier zieht er 1 °C ab.', 'temperature:\n  name: "Temperatur"\n  filters:\n    - offset: -1.0']
+},
+{
+  titel: 'Ein LED-Streifen',
+  ziel: 'Viele LEDs einzeln mit nur einer Datenleitung steuern.',
+  ergebnis: 'Es gibt die Lampe „LED-Streifen“ mit Farbwahl und den Effekten „Rainbow“ und „Color Wipe“.',
+  begriffe: [
+    ['esp32_rmt_led_strip', 'Die Komponente für LED-Streifen mit Datenleitung.'],
+    ['channel_colors: GRB', 'In welcher Reihenfolge der Streifen Grün, Rot und Blau erwartet.'],
+    ['num_leds: 4', 'Wie viele LEDs angesteuert werden.'],
+    ['color_correct: [40%, 40%, 40%]', 'Begrenzt jede Farbe, damit der Strom über USB reicht. Nicht erhöhen.']
+  ],
+  missionen: [
+    ['Schalte den Streifen ein', s => s.strip.on],
+    ['Such dir eine andere Farbe aus', s => s.strip.on && s.farbeGewaehlt],
+    ['Starte „Rainbow“', s => s.strip.on && s.strip.fx === 'Rainbow']
+  ],
+  werkstatt: {
+    thema: 'Wenn ein Vorschlag gefährlich wird',
+    text: 'Bei Strom und Spannung zählt diese Anleitung mehr als ein Vorschlag aus dem Chat. „Validate“ kennt deine Kabel nicht.',
+    aufgaben: [{
+      art: 'fehler', titel: 'Finde drei riskante Ratschläge', anzahl: 3, umbruch: true,
+      auftrag: 'Gefragt war: „Wie schließe ich den Streifen an und mache ihn heller?“ Klick die Sätze an, denen du nicht folgen darfst. Auch das ist ein erfundenes Übungsbeispiel.',
+      zeilen: [
+        '1. Zieh zuerst das USB-Kabel ab.',
+        ['2. Verbinde VBUS mit dem Plus-Streifen des Steckbretts, dann hast du überall 5 V.', 'Auf dem Plus-Streifen liegen 3,3 V. Dort hängt auch der Sensor. VBUS geht nur direkt an den Streifen.'],
+        '3. Verbinde GND des Streifens mit dem Minus-Streifen.',
+        '4. Verbinde GPIO9 mit DIN.',
+        ['5. Setze color_correct auf [100%, 100%, 100%], dann leuchtet er heller.', 'Die 40 % begrenzen den Strom. Ohne neue Planung der Stromversorgung nicht erhöhen.'],
+        ['6. Ein 12-V-Streifen geht genauso, solange DI draufsteht.', '12-V-Streifen gehören nicht in dieses Projekt, auch nicht mit DI.'],
+        '7. Prüfe die Konfiguration mit „Validate“, bevor du installierst.'
+      ],
+      schluss: 'Gute Nachfrage in so einem Fall: „Das widerspricht meiner Anleitung. Erkläre, warum die Grenze dort steht.“'
+    }]
+  },
+  prompts: [
+    ['Streifen verstehen', 'Erkläre mir, wie ein WS2812B-Streifen mit einer einzigen Datenleitung funktioniert und was `color_correct` in dieser Konfiguration bewirkt.', 1],
+    ['Eigenen Effekt entwerfen, mit Grenzen', 'Board: ESP32-S2 mini. Streifen: WS2812B, 5 V, 4 LEDs, Daten an GPIO9.\nZiel: ein ruhiger Effekt, der wie Kerzenlicht wirkt.\nFeste Grenzen: `color_correct`, `num_leds` und alle Pins bleiben unverändert.\nVerwende nur Effekte, die in der ESPHome-Dokumentation stehen, zeig nur die neuen Zeilen und erkläre sie.', 1]
+  ],
+  quiz: [
+    ['Wohin darf der 5-V-Pin VBUS?', ['Nur an 5V des LED-Streifens', 'Auf den Plus-Streifen', 'An GPIO9'], 0, 'Auf dem Plus-Streifen liegen 3,3 V, und Signal-Pins vertragen keine 5 V.'],
+    ['Rot und Grün sind vertauscht. Was hilft?', ['Den Streifen umdrehen', 'channel_colors anpassen', 'num_leds erhöhen'], 1, 'Dann erwartet dein Streifen eine andere Reihenfolge, zum Beispiel RGB.'],
+    ['Alles bleibt dunkel. Was prüfst du zuerst?', ['Ob am Anfang des Streifens angeschlossen ist und GND steckt', 'Ob color_correct auf 100 % steht', 'Ob eine 12-V-Versorgung da ist'], 0, 'Die Pfeile müssen vom Anschluss weg zeigen. Ohne gemeinsamen Minuspol kommen keine Daten an.']
+  ],
+  fehler: [
+    ['Alles dunkel', 'Am Ende statt am Anfang angeschlossen, GND fehlt, oder die Daten hängen nicht an GPIO9.'],
+    ['Falsche Farben', 'channel_colors ändern, z. B. auf RGB. Hat dein Streifen vier Farbkanäle (GRBW), braucht color_correct auch vier Werte.'],
+    ['Flackern oder wirre Farben', 'Die Daten kommen mit nur 3,3 V, je nach Bauart erwartet der Streifen mehr. Kabel kurz halten. Oft hilft eine Diode (z. B. 1N4007) in der 5V-Leitung, Strich zum Streifen. Am saubersten ist ein Pegelwandler 74AHCT125.']
+  ],
+  zusatz: ['Der Taster schaltet zusätzlich den Regenbogen ein.', '# beim LED-Streifen ergänzen:\n    id: streifen\n\n# beim Taster:\n    on_press:\n      - light.toggle: steck_led\n      - light.turn_on:\n          id: streifen\n          effect: "Rainbow"']
+},
+{
+  titel: 'Die Lüftungs-Erinnerung',
+  ziel: 'Eine Automation in Home Assistant: Ist es 5 Minuten lang feuchter als 60 %, wird der Streifen rot, die Steckbrett-LED blinkt und eine Benachrichtigung erscheint. Unter 55 % geht alles wieder aus.',
+  ergebnis: 'Die Automation meldet sich, wenn es zu feucht ist, und räumt danach selbst auf. Ohne Streifen blinkt eben nur die LED.',
+  begriffe: [
+    ['wifi_signal', 'Neu auf dem Gerät: Es meldet, wie gut der WLAN-Empfang am Standort ist.'],
+    ['trigger: numeric_state', 'Löst aus, wenn ein Wert eine Grenze überschreitet. War er schon darüber, passiert nichts.'],
+    ['for: "00:05:00"', 'Erst wenn es 5 Minuten so bleibt, gilt es. Das verhindert Fehlalarme.'],
+    ['above: 60 / below: 55', 'Zwei Grenzen mit Abstand. So springt die Warnung nicht ständig an und aus.'],
+    ['choose', 'Je nachdem, welcher Auslöser es war, laufen andere Aktionen.']
+  ],
+  missionen: [
+    ['Stell die Luftfeuchtigkeit über 60 % und warte auf die Warnung', s => s.alarm],
+    ['Geh auf etwa 57 %: Die Warnung bleibt an', s => s.alarm && s.mess.h >= 55 && s.mess.h <= 60],
+    ['Lüfte auf unter 55 %', s => s.entwarnt]
+  ],
+  werkstatt: {
+    thema: 'Dein Meisterprompt',
+    text: 'Jetzt kommt alles zusammen. Beschreibe die Automation so, dass die KI nichts raten muss.',
+    aufgaben: [{
+      art: 'bausteine', titel: 'Automation erweitern',
+      auftrag: 'Die Erinnerung soll dich nachts in Ruhe lassen. Welche Bausteine gehören hinein?',
+      teile: [
+        ['', 'Mach was mit Lüften.', 'Zu ungenau: Damit fehlen Ziel, Grenze und Zeit.'],
+        ['Umgebung', 'Ich nutze Home Assistant mit einem ESPHome-Gerät namens Starterkit (ESP32-S2 mini).'],
+        ['Entity-ID', 'Mein Sensor heißt sensor.starterkit_luftfeuchtigkeit.'],
+        ['Ist-Zustand', 'Die Automation unten meldet sich nach 5 Minuten über 60 %, auch nachts.'],
+        ['', 'Hier ist mein api_key, falls du ihn brauchst.', 'Ein Schlüssel gehört nie in einen Prompt.'],
+        ['Ziel', 'Sie soll nur zwischen 8 und 22 Uhr melden. Entwarnung unter 55 % soll immer möglich bleiben.'],
+        ['', 'Spiel die Änderung bitte ungeprüft ein.', 'Du behältst die Kontrolle: erst lesen, dann prüfen, dann einspielen.'],
+        ['Prüfbitte', 'Erkläre jede geänderte Zeile und sag mir, wie ich die Automation gefahrlos testen kann.']
+      ]
+    }, {
+      art: 'reihenfolge', titel: 'Der Weg vom Vorschlag aufs Gerät',
+      auftrag: 'Du hast eine geänderte Gerätekonfiguration von der KI bekommen. Tippe die Schritte in der richtigen Reihenfolge an.',
+      teile: ['Antwort lesen und nachfragen, was unklar ist', 'Pins und Grenzwerte mit der Anleitung vergleichen', 'Alte Fassung aufheben, neue einfügen', '„Validate“ ausführen', 'Installieren', 'Am Gerät beobachten und das Ergebnis der KI zurückmelden']
+    }]
+  },
+  prompts: [
+    ['Nur tagsüber melden', 'Erkläre mir diese Home-Assistant-Automation und ergänze sie so, dass sie nur zwischen 8 und 22 Uhr meldet. Meine Sensor-ID ist `sensor.starterkit_luftfeuchtigkeit`.', 2],
+    ['Automation löst nie aus', 'Diese Home-Assistant-Automation löst bei mir nicht aus.\nMeine Sensor-ID: `sensor.starterkit_luftfeuchtigkeit`. Aktueller Wert: [Wert] %. Der Wert liegt über der Grenze seit: [Zeit].\nErkläre mir, wann `numeric_state` mit `for` auslöst, und führe mich Schritt für Schritt durch die Prüfung. Ändere noch nichts.', 2],
+    ['Eigene Idee planen', 'Ich habe einen ESP32-S2 mini mit ESPHome: LED an GPIO3, Taster an GPIO5, Sensormodul AHT20/BMP280 an GPIO11 (SDA) und GPIO12 (SCL), WS2812B-Streifen mit 4 LEDs an GPIO9, Board-LED an GPIO15.\nMeine Idee: [Idee].\nStelle mir zuerst höchstens fünf Fragen. Schlage dann einen kleinen ersten Schritt vor, der ohne neue Teile geht. Sag dazu, was auf dem Gerät und was in Home Assistant läuft.', 0]
+  ],
+  quiz: [
+    ['Der Wert liegt schon über 60 %, wenn du die Automation speicherst. Was passiert?', ['Sie löst sofort aus', 'Nichts, bis der Wert die Grenze neu überschreitet', 'Das Board startet neu'], 1, 'numeric_state reagiert auf das Überschreiten, nicht auf den Zustand.'],
+    ['Warum 60 % zum Einschalten, aber 55 % zum Ausschalten?', ['Damit die Warnung an der Grenze nicht flattert', 'Weil der Sensor nur diese Zahlen kennt', 'Weil der Sensor beim Trocknen ungenauer misst'], 0, 'Dieser Abstand heißt Hysterese.'],
+    ['Wo läuft diese Automation?', ['Auf dem Board', 'Bei der KI', 'In Home Assistant'], 2, 'Anders als der Taster in Lektion 3 braucht sie ein laufendes Home Assistant.']
+  ],
+  fehler: [
+    ['Die Automation löst nie aus', 'Die Entity-ID ist falsch, oder der Wert war schon vorher über der Grenze.'],
+    ['Die Warnung bleibt an', 'Der Wert ist noch nicht unter 55 % gefallen.'],
+    ['So testest du schneller', 'above kurz unter deinen aktuellen Wert setzen und for auf "00:00:10". Liegt der Wert schon darüber, hauche den Sensor an. Danach beide Werte zurückstellen.']
+  ],
+  zusatz: ['Schick die Meldung aufs Handy. Du brauchst die Companion-App; den genauen Namen der Aktion zeigt dir Home Assistant.', '- action: notify.mobile_app_DEIN_GERAET\n  data:\n    title: "Bitte lüften"\n    message: "Es ist zu feucht."']
+}
+];
+
+/* ---------- Zeichnung: Steckbrett, Board und Bauteile ---------- */
+const PINS_LINKS = ['EN', '3', '5', '7', '9', '11', '12', '3V3'];
+const PINS_RECHTS = ['39', '37', '35', '33', '18', '16', 'GND', 'VBUS'];
+const STREIFEN = {'L-': '− links', 'L+': '+ links', 'R-': '− rechts', 'R+': '+ rechts'};
+const MODULE = [['VDD', 'SDA', 'GND', 'SCL'], ['VDD', 'GND', 'SCL', 'SDA'], ['GND', 'VDD', 'SCL', 'SDA']];
+const zeile = r => 14 + 16 * r;            // y-Position einer Lochreihe (1 bis 30)
+const draht = (id, d, farbe) => `<path class="draht" data-w="${id}" d="${d}" stroke="${farbe}"/>`;
+let zeichnungNr = 0;
+
+/* bis: Bauteile bis zu dieser Lektion. klick: Pins sind anklickbar. */
+function aufbau(bis, klick) {
+  const nr = ++zeichnungNr, y = zeile;
+  const box = bis === 1 ? '52 254 216 254' : bis < 5 ? '0 -2 320 520' : '0 -2 420 520';
+  let s = `<svg viewBox="${box}" aria-hidden="true" focusable="false">`;
+
+  if (bis > 1) {
+    s += `<defs><pattern id="loch${nr}" x="0" y="6" width="16" height="16" patternUnits="userSpaceOnUse"><rect x="5.5" y="5.5" width="5" height="5" rx="1" fill="#6d695e"/></pattern></defs>
+      <rect x="8" y="17" width="304" height="497" rx="9" fill="#c9b36a"/>
+      <rect x="8" y="12" width="304" height="497" rx="9" fill="#fdfcf7"/>
+      <rect x="146" y="14" width="28" height="493" fill="#e7e2d2"/>
+      <path d="M15 24V500M271 24V500" stroke="#2a59d8" stroke-width="2"/><path d="M49 24V500M305 24V500" stroke="#d7332c" stroke-width="2"/>
+      ${[[16, 32], [64, 80], [176, 80], [272, 32]].map(([x, w]) => `<rect x="${x}" y="22" width="${w}" height="480" fill="url(#loch${nr})"/>`).join('')}
+      <g font-size="15" text-anchor="middle"><g fill="#2a59d8"><text x="24" y="23">−</text><text x="280" y="23">−</text></g><g fill="#c0201a"><text x="40" y="23">+</text><text x="296" y="23">+</text></g></g>`;
+  }
+
+  /* Board: Antenne oben, USB unten */
+  s += `<rect x="82" y="266" width="160" height="228" rx="7" fill="#1c1f55"/><rect x="80" y="262" width="160" height="228" rx="7" fill="#343a94"/>
+    <path d="M118 282v-10h12v10h12v-10h12v10h12v-10h12v10h12v-10h12" fill="none" stroke="#e8c766" stroke-width="3"/>
+    <text x="160" y="299" font-size="10" fill="#fff" text-anchor="middle">Antenne</text>
+    <rect x="136" y="312" width="48" height="48" rx="3" fill="#17171c"/><path d="M136 312h48l-48 20z" fill="#2c2c36"/>
+    <text x="160" y="340" font-size="9.5" fill="#fff" text-anchor="middle">ESP32-S2</text>
+    <circle class="bschein" cx="160" cy="382" r="22" fill="#59b4ff" opacity="0"/><rect class="bled" x="154" y="377" width="12" height="9" rx="2" fill="#dfe8f5"/>
+    <text x="160" y="400" font-size="9.5" fill="#fff" text-anchor="middle">LED 15</text>
+    ${[['0', 142], ['RST', 178]].map(([t, x]) => `<rect x="${x - 11}" y="410" width="22" height="18" rx="3" fill="#d6d9e2"/><circle class="${t === '0' ? 'k0' : 'krst'}" cx="${x}" cy="419" r="6" fill="#20222c"/><text x="${x}" y="440" font-size="10" fill="#fff" text-anchor="middle">${t}</text>`).join('')}
+    <rect x="137" y="468" width="46" height="36" rx="5" fill="#9ba0ab"/><rect class="usb" x="137" y="462" width="46" height="36" rx="5" fill="#d6d9e2"/><text x="160" y="484" font-size="11" fill="#1b1a17" text-anchor="middle">USB</text>`;
+  const pin = (name, i, links) => `<circle cx="${links ? 88 : 232}" cy="${y(21 + i)}" r="4.6" fill="#e8c766" stroke="#1c1f55"/><text x="${links ? 97 : 223}" y="${y(21 + i) + 4}" font-size="11.5" fill="#fff" text-anchor="${links ? 'start' : 'end'}">${name}</text>`;
+  s += PINS_LINKS.map((p, i) => pin(p, i, true)).join('') + PINS_RECHTS.map((p, i) => pin(p, i, false)).join('');
+
+  if (bis >= 2) {
+    s += draht('gnd', `M248 ${y(27)}Q264 ${y(27) - 14} 280 ${y(27)}`, '#24221c') + draht('w3', `M72 ${y(22)}C48 ${y(20)} 48 ${y(14)} 72 ${y(12)}`, '#e86a00');
+    /* Widerstand und LED in Reihe 12 */
+    s += `<g data-w="r3"><path d="M120 206H200" stroke="#8b8b8b" stroke-width="2.5"/><rect x="140" y="199" width="40" height="14" rx="6" fill="#d9b77c"/><path d="M149 199v14M157 199v14M165 199v14" stroke="#7a3b12" stroke-width="3"/><text x="160" y="195" font-size="11" fill="#1b1a17" text-anchor="middle" stroke="#fdfcf7" stroke-width="4" paint-order="stroke">1 kΩ</text></g>
+      <g data-w="led"><path class="ledplus" d="M248 206L260 190" stroke="#777" stroke-width="2.5"/><path d="M280 206L268 190" stroke="#777" stroke-width="2.5"/>
+      <circle class="schein" cx="264" cy="180" r="34" fill="#ff5a3c" opacity="0"/><path d="M252 190v-11a12 12 0 0 1 24 0v11z" fill="#a3221c"/><path class="led" d="M252 188v-9a12 12 0 0 1 24 0v9z" fill="#c95a52"/>
+      <g font-size="11" fill="#1b1a17"><text class="lang" x="246" y="221" text-anchor="end">lang</text><text class="kurz" x="289" y="221" text-anchor="middle" stroke="#fdfcf7" stroke-width="4" paint-order="stroke">kurz</text></g></g>`;
+  }
+  if (bis >= 3) {
+    s += draht('w5', `M72 ${y(23)}C32 ${y(20)} 32 ${y(12)} 72 ${y(9)}`, '#1f74e0') + draht('tgnd', `M248 ${y(7)}Q264 ${y(7) - 14} 280 ${y(7)}`, '#24221c');
+    s += `<g data-w="taster"><path d="M136 ${y(7)}H184M136 ${y(9)}H184" stroke="#999" stroke-width="4"/><rect x="142" y="${y(7) - 3}" width="36" height="38" rx="4" fill="#4a4a50"/><circle class="tknopf" cx="160" cy="${y(8)}" r="11" fill="#17171c"/><text x="160" y="${y(9) + 18}" font-size="11" fill="#1b1a17" text-anchor="middle">Taster</text>
+      ${klick ? '' : `<rect class="ziel tdruck" x="126" y="${y(7) - 12}" width="68" height="60" rx="8"/>`}</g>`;
+  }
+  if (bis >= 4) {
+    /* Modul steckt oben im Brett: Pins in Spalte 120, je eine eigene Reihe */
+    const o = MODULE[stand.modul] || MODULE[0], r = t => y(2 + o.indexOf(t));
+    s += `<g data-w="modul"><rect x="112" y="30" width="104" height="80" rx="5" fill="#20306e"/><rect x="110" y="26" width="104" height="80" rx="5" fill="#2f479f"/>
+      <rect x="168" y="36" width="24" height="24" rx="2" fill="#c9ccd4"/><rect x="172" y="70" width="16" height="16" rx="2" fill="#c9ccd4"/>
+      ${o.map((t, i) => `<circle cx="120" cy="${y(2 + i)}" r="4.6" fill="#e8c766"/><text x="129" y="${y(2 + i) + 4}" font-size="11" fill="#fff">${t}</text>`).join('')}
+      <text x="207" y="100" font-size="7" fill="#fff" text-anchor="end">AHT20+BMP280</text></g>`;
+    s += draht('v33', `M72 ${y(28)}Q56 ${y(28) - 12} 40 ${y(28)}`, '#d7332c')
+      + draht('dplus', `M72 ${r('VDD')}Q56 ${r('VDD') - 12} 40 ${r('VDD')}`, '#d7332c')
+      + draht('dminus', `M72 ${r('GND')}C52 ${r('GND')} 50 6 90 4H250Q280 4 280 ${y(2)}`, '#24221c')
+      + draht('dsda', `M72 ${r('SDA')}C-6 ${r('SDA') + 20} -4 ${y(24)} 72 ${y(26)}`, '#8a3fd0')
+      + draht('dscl', `M72 ${r('SCL')}C6 ${r('SCL') + 20} 8 ${y(24)} 72 ${y(27)}`, '#1f9d55');
+  }
+  if (bis >= 5) {
+    s += draht('w9', `M72 ${y(25)}C52 ${y(26)} 54 511 90 511H290C360 511 380 440 380 300`, '#0e9c8a')
+      + draht('sgnd', `M280 ${y(20)}C330 ${y(20)} 400 400 400 300`, '#24221c') + draht('s5', `M248 ${y(28)}C340 ${y(28) + 14} 360 400 360 300`, '#d7332c');
+    s += `<g data-w="streifen"><rect x="350" y="142" width="64" height="160" rx="4" fill="#b7b19b"/><rect x="348" y="138" width="64" height="160" rx="4" fill="#fffef8"/>`;
+    for (let i = 0; i < 4; i++) s += `<circle class="ps${i}" cx="380" cy="${250 - 29 * i}" r="20" opacity="0"/><rect x="369" y="${239 - 29 * i}" width="22" height="22" rx="3" fill="#e9e7dc" stroke="#aaa594"/><circle class="p${i}" cx="380" cy="${250 - 29 * i}" r="7.5" fill="#d5d0bd"/>`;
+    s += `<path d="M356 272v-18M356 254l-4 7h8z" stroke="#1b1a17" stroke-width="2" fill="#1b1a17"/><g font-size="10" fill="#1b1a17" text-anchor="middle"><text x="360" y="291">5V</text><text x="380" y="291">DIN</text><text x="401" y="291">GND</text></g><text x="380" y="128" font-size="12" fill="#1b1a17" text-anchor="middle">WS2812B</text></g>`;
+  }
+  if (klick) {
+    const feld = (z, x, yy, w, h) => `<rect class="ziel" data-ziel="${z}" x="${x}" y="${yy}" width="${w}" height="${h}" rx="4"/>`;
+    s += PINS_LINKS.map((p, i) => feld(p, 62, y(21 + i) - 8, 66, 16)).join('') + PINS_RECHTS.map((p, i) => feld(p, 192, y(21 + i) - 8, 66, 16)).join('');
+    if (bis > 1) s += feld('L-', 16, 24, 16, 476) + feld('L+', 32, 24, 16, 476) + feld('R-', 272, 24, 16, 476) + feld('R+', 288, 24, 16, 476);
+  }
+  return s + '</svg>';
+}
+
+/* ---------- Hilfen ---------- */
+const $ = (sel, wo = document) => wo.querySelector(sel);
+const $$ = (sel, wo = document) => [...wo.querySelectorAll(sel)];
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const mitCode = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
+const datei = id => $('#' + id).textContent;
+const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const melde = (el, text, art = '') => { el.textContent = text; el.className = 'meldung ' + art; };
+const MELDUNG = '<p class="meldung" role="status"></p>';
+const mische = a => a.map((x, i) => [x, (i * 5 + 3) % 7]).sort((p, q) => p[1] - q[1]).map(p => p[0]);
+
+/* Kopieren: nur nach Klick, mit Ausweichweg für lokale Dateien */
+async function kopiere(text, knopf) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+    const t = document.createElement('textarea');
+    t.value = text; t.setAttribute('aria-label', 'Text zum Kopieren'); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.append(t); t.select();
+    try { ok = document.execCommand('copy'); } catch (e2) { /* unten folgt der Hinweis */ }
+    t.remove(); knopf.focus();
+  }
+  const vorher = knopf.dataset.text || (knopf.dataset.text = knopf.textContent);
+  knopf.textContent = ok ? 'Kopiert' : 'Markiert: jetzt Strg+C drücken';
+  knopf.parentNode.parentNode?.querySelector(':scope > .handkopie')?.remove();
+  if (!ok) {
+    // Zwischenablage gesperrt: Text sichtbar und markiert anzeigen
+    const h = document.createElement('textarea');
+    h.className = 'handkopie'; h.readOnly = true; h.value = text; h.rows = 6; h.style.width = '100%';
+    h.setAttribute('aria-label', 'Text zum Kopieren');
+    knopf.parentNode.after(h); h.focus(); h.select();
+  }
+  setTimeout(() => { knopf.textContent = vorher; }, 4000);
+}
+
+/* ---------- Fortschritt ---------- */
+const SPEICHER = 'starterkit-lernwerkstatt-2';
+const leer = () => ({schritt: '', gesehen: {}, haken: {}, modul: 0});
+let stand = leer();
+try {
+  const alt = JSON.parse(localStorage.getItem(SPEICHER));
+  if (alt && typeof alt === 'object') stand = {...stand, ...alt};
+} catch (e) { /* ohne Speicher geht es auch */ }
+const sichere = () => { try { localStorage.setItem(SPEICHER, JSON.stringify(stand)); } catch (e) { /* siehe oben */ } };
+
+/* Zeilen für die Secrets, mit zufälligem Schlüssel aus diesem Browser */
+function geheimzeilen() {
+  const z = datei('yaml-secrets').split('\n').filter(x => /^\w+:/.test(x));
+  const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+  const abc = 'abcdefghijkmnpqrstuvwxyz23456789', not = [...crypto.getRandomValues(new Uint8Array(14))].map(b => abc[b % 32]).join('');
+  return [z.slice(0, 2), [`api_key: "${key}"`, `fallback_password: "${not}"`]];
+}
+
+/* ---------- Code zeigen ---------- */
+/* Welche Zeilen sind gegenüber der vorigen Lektion neu? (längste gemeinsame Folge) */
+function neueZeilen(alt, neu) {
+  const L = Array.from({length: alt.length + 1}, () => new Array(neu.length + 1).fill(0));
+  for (let i = alt.length - 1; i >= 0; i--) for (let j = neu.length - 1; j >= 0; j--) L[i][j] = alt[i] === neu[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const set = new Set();
+  for (let i = 0, j = 0; j < neu.length;) {
+    if (i < alt.length && alt[i] === neu[j]) { i++; j++; }
+    else if (i < alt.length && L[i + 1][j] >= L[i][j + 1]) i++;
+    else set.add(j++);
+  }
+  return set;
+}
+const codeZeilen = (id, neu = new Set()) => datei(id).replace(/\n$/, '').split('\n').map((z, i) => `<span class="z ${neu.has(i) ? 'neu' : ''} ${/^\s*#/.test(z) ? 'komm' : ''}">${esc(z)}</span>`).join('');
+const codeBlock = id => `<div class="reihe" style="margin-bottom:10px"><button type="button" data-kopiere="${id}">Datei kopieren</button></div><pre tabindex="0"><code>${codeZeilen(id)}</code></pre>`;
+/* Begriff antippen: Erklärung erscheint, passende Zeilen werden umrandet */
+function codeErklaert(el, id, name, neu, begriffe, marken, fertig) {
+  const ok = new Set();
+  el.insertAdjacentHTML('beforeend', `<div class="zwei"><div><div class="reihe" data-b>${begriffe.map((b, i) => `<button type="button" data-i="${i}" aria-pressed="false"><code>${esc(b[0])}</code></button>`).join('')}</div>
+    <p class="gross" role="status" style="min-height:4.2em;margin-top:16px"></p></div><div><p style="margin-bottom:6px"><b>${name}</b></p><pre tabindex="0" aria-label="Inhalt von ${name}"><code>${codeZeilen(id, neu)}</code></pre></div></div>`);
+  const pre = $('pre', el), erste = $('.neu', pre);
+  const rolle = z => { pre.scrollTop = z.offsetTop - pre.offsetTop - 40; };
+  if (erste) rolle(erste);
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    const i = +b.dataset.i;
+    $$('[data-i]', el).forEach(x => x.setAttribute('aria-pressed', x === b));
+    $('[role=status]', el).textContent = begriffe[i][1];
+    const z = $$('.z', pre); z.forEach(x => x.classList.toggle('an', marken[i].test(x.textContent)));
+    const an = z.filter(x => x.classList.contains('an')), ziel = neu.size ? an.find(x => x.classList.contains('neu')) || an[0] : an[0];
+    if (ziel) rolle(ziel);
+    ok.add(i); if (ok.size === begriffe.length) fertig();
+  });
+}
+
+/* ---------- Pins finden und Kabel stecken ---------- */
+const pinName = z => STREIFEN[z] ? 'der Streifen „' + STREIFEN[z] + '“' : /^\d+$/.test(z) ? 'GPIO' + z : z;
+const pinKnoepfe = alle => `<details style="margin-top:14px"><summary>Lieber mit Knöpfen wählen</summary><div class="pins">${alle.map(p => `<button type="button" data-ziel="${p}">${STREIFEN[p] || p}</button>`).join('')}</div></details>`;
+
+function pinSpiel(el, fertig) {
+  const l = LEKTIONEN[0].schritte; let i = 0;
+  el.innerHTML = `<div class="zwei"><div class="matte">${aufbau(1, true)}</div><div><p class="gross" data-t></p>${MELDUNG}<button type="button" data-tipp>Tipp</button>${pinKnoepfe([...PINS_LINKS, ...PINS_RECHTS])}</div></div>`;
+  const m = $('.meldung', el), zeige = () => { $('[data-t]', el).innerHTML = i < l.length ? `<b>${i + 1} von ${l.length}</b><br>${l[i].frage}` : '<b>Das sind die wichtigsten Pins.</b>'; };
+  el.addEventListener('click', e => {
+    const z = e.target.closest('[data-ziel]')?.dataset.ziel;
+    if (i >= l.length) return;
+    if (e.target.closest('[data-tipp]')) return melde(m, `Such ${/^\d+$/.test(l[i].ziel) ? 'die Zahl ' + l[i].ziel : '„' + l[i].ziel + '“'} am Rand des Boards.`);
+    if (!z) return;
+    if (z !== l[i].ziel) return melde(m, `Das ist ${pinName(z)}. Schau noch einmal.`, 'schlecht');
+    melde(m, l[i].gut, 'gut'); i++; zeige(); if (i === l.length) fertig();
+  });
+  zeige();
+}
+
+function steckSpiel(el, n, fertig) {
+  const {schritte, kontrolle} = STECKEN[n], id = 'steck' + n;
+  let i = 0, gefunden = false;
+  el.innerHTML = `${n === 5 ? '<div class="warnung"><p><b>VBUS führt 5 V.</b> Nur zum Streifen, nie zum Plus-Streifen des Steckbretts.</p></div>' : ''}
+    <div class="zwei textvor"><div><div class="matte"></div>${n === 4 ? `<p style="margin:14px 0 6px"><b>Was steht auf deinem Modul,</b> von einem Ende zum anderen?</p><div class="reihe">${MODULE.map((o, j) => `<button type="button" data-modul="${j}">${o.join(' ')}</button>`).join('')}</div><p style="margin-top:10px">Andere Reihenfolge? Es zählt der Aufdruck, nicht der Platz in der Zeichnung.</p>` : ''}</div>
+    <div><div data-s></div>${MELDUNG}<div class="reihe" data-k></div><div data-p></div></div></div>
+    ${n === 3 ? '<p style="margin-top:16px"><b>Kein Taster da?</b> Steck ein Kabel an GPIO5 und tippe mit dem freien Ende kurz an den rechten Minus-Streifen. Das wirkt genauso.</p>' : ''}
+    ${n === 5 ? '<p><b>Bitte bei 4 LEDs und 40 % bleiben.</b> So fließen höchstens rund 0,1 A, das schafft USB.</p>' : ''}`;
+  const matte = $('.matte', el), m = $('.meldung', el), kn = $('[data-k]', el);
+  const male = () => {
+    matte.innerHTML = aufbau(n, true);
+    const spaeter = new Set(schritte.slice(i + 1).flatMap(s => s.zeigt)), s = schritte[i];
+    if (s && s.pin && !gefunden) s.zeigt.forEach(x => spaeter.add(x));
+    $$('[data-w]', matte).forEach(w => { w.style.display = spaeter.has(w.dataset.w) ? 'none' : ''; if (s && s.zeigt.includes(w.dataset.w)) w.classList.add('puls'); });
+    $$('[data-modul]', el).forEach(b => b.setAttribute('aria-pressed', +b.dataset.modul === stand.modul));
+  };
+  const zeige = () => {
+    male();
+    const s = schritte[i], suche = s && s.pin && !gefunden, kasten = $('[data-s]', el);
+    $('[data-p]', el).innerHTML = suche ? pinKnoepfe([...PINS_LINKS, ...PINS_RECHTS, ...Object.keys(STREIFEN)]) : '';
+    kn.innerHTML = (i ? '<button type="button" data-a="zurueck">Ein Teil zurück</button>' : '') + (suche ? '<button type="button" data-a="zeig">Zeig es mir</button>' : s ? '<button type="button" class="haupt" data-a="steckt">Steckt in echt</button>' : '');
+    if (s) {
+      kasten.innerHTML = `<p class="wo">Teil ${i + 1} von ${schritte.length}</p><h2>${s.t}</h2>${suche ? `<p class="gross">Tippe in der Zeichnung zuerst auf <b>${STREIFEN[s.pin] ? 'den Streifen ' + STREIFEN[s.pin] : pinName(s.pin)}</b>.</p>` : `<p class="gross">${s.d}</p>`}`;
+    } else {
+      kasten.innerHTML = '<h2>Kontrollblick, bevor USB drankommt</h2>'; liste(kasten, id, kontrolle, fertig);
+    }
+  };
+  el.addEventListener('click', e => {
+    const a = e.target.closest('[data-a]')?.dataset.a, z = e.target.closest('[data-ziel]')?.dataset.ziel, mo = e.target.closest('[data-modul]'), s = schritte[i];
+    if (mo) { stand.modul = +mo.dataset.modul; sichere(); return male(); }
+    if (a === 'steckt') { i++; gefunden = false; melde(m, ''); return zeige(); }
+    if (a === 'zurueck') { i--; gefunden = false; melde(m, ''); return zeige(); }
+    if (a === 'zeig' || (z && s && s.pin === z && !gefunden)) { gefunden = true; melde(m, a ? '' : 'Richtig. Jetzt am echten Brett.', 'gut'); return zeige(); }
+    if (!z || !s || !s.pin || gefunden) return;
+    melde(m, z === 'VBUS' ? 'Stopp: VBUS führt 5 V und ist nur für den LED-Streifen da.' : z === 'L-' && s.pin === 'R-' ? 'Minus stimmt, aber nur der rechte Minus-Streifen ist mit GND verbunden.' : z === 'R+' && s.pin === 'L+' ? 'Plus stimmt, aber nur der linke Plus-Streifen führt 3,3 V.' : `Das ist ${pinName(z)}. Schau noch einmal.`, 'schlecht');
+  });
+  zeige();
+}
+
+/* ---------- Übungen ---------- */
+const AUFGABEN = {
+  /* Eine Karte nach der anderen: zwei Antworten, Begründung, weiter */
+  sortieren(el, a, fertig) {
+    const box = document.createElement('div'); let i = 0; el.append(box);
+    const zeige = () => { box.innerHTML = `<p class="wo">${i + 1} von ${a.teile.length}</p><p class="frage" tabindex="-1">${esc(a.teile[i][0])}</p><div class="reihe"><button type="button" data-w="1" aria-pressed="false">${a.ja || 'Darf hinein'}</button><button type="button" data-w="0" aria-pressed="false">${a.nein || 'Bleibt draußen'}</button></div>${MELDUNG}<div data-n></div>`; };
+    box.addEventListener('click', e => {
+      if (e.target.closest('[data-weiter]')) { i++; zeige(); $('.frage', box).focus(); return; }
+      const b = e.target.closest('[data-w]'); if (!b) return;
+      const t = a.teile[i], richtig = (b.dataset.w === '1') === t[1];
+      $$('[data-w]', box).forEach(x => x.setAttribute('aria-pressed', x === b));
+      melde($('.meldung', box), (richtig ? 'Richtig. ' : 'Nein. ') + t[2], richtig ? 'gut' : 'schlecht');
+      if (i === a.teile.length - 1) return fertig();
+      $('[data-n]', box).innerHTML = '<button type="button" class="haupt" data-weiter>Nächste</button>';
+    });
+    zeige();
+  },
+  vergleich(el, a, fertig) {
+    const ok = new Set();
+    el.innerHTML = a.paare.map((p, i) => `<div class="antworten">${[0, 1].map(k => `<button type="button" data-i="${i}" data-k="${k}">${esc(p[k])}</button>`).join('')}${MELDUNG}</div>`).join('');
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-k]'); if (!b) return;
+      const p = a.paare[b.dataset.i], richtig = +b.dataset.k === p[2];
+      b.classList.add(richtig ? 'gut' : 'schlecht');
+      melde($('.meldung', b.parentNode), richtig ? 'Genau. ' + p[3] : 'Der lässt zu viel offen. Die KI müsste raten.', richtig ? 'gut' : 'schlecht');
+      if (richtig) ok.add(b.dataset.i);
+      if (ok.size === a.paare.length) fertig();
+    });
+  },
+  bausteine(el, a, fertig) {
+    const an = new Set();
+    el.innerHTML = `<p>${esc(a.auftrag)}</p><div class="bausteine">${a.teile.map((t, i) => `<button type="button" data-i="${i}" aria-pressed="false">${esc(t[1])}</button>`).join('')}</div>
+      <div class="zitat" aria-label="Dein Prompt">Hier entsteht dein Prompt.</div><div class="reihe"><button type="button" class="haupt" data-p>Prompt prüfen</button><button type="button" data-c hidden>Prompt kopieren</button></div>${MELDUNG}`;
+    const aus = $('.zitat', el), m = $('.meldung', el), text = () => a.teile.filter((_, i) => an.has(i)).map(t => t[1]).join('\n');
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.i) {
+        const i = +b.dataset.i; an[an.has(i) ? 'delete' : 'add'](i);
+        b.setAttribute('aria-pressed', an.has(i)); aus.textContent = text() || 'Hier entsteht dein Prompt.'; $('[data-c]', el).hidden = true; melde(m, '');
+      } else if ('c' in b.dataset) kopiere(text(), b);
+      else {
+        const schlecht = a.teile.find((t, i) => !t[0] && an.has(i)), fehlt = a.teile.filter((t, i) => t[0] && !an.has(i)).map(t => t[0]);
+        if (schlecht) return melde(m, `„${schlecht[1]}“ muss raus. ${schlecht[2]}`, 'schlecht');
+        if (fehlt.length) return melde(m, 'Es fehlt noch: ' + fehlt.join(', ') + '.', 'schlecht');
+        melde(m, 'Starker Prompt: Die KI weiß, was du hast, was du willst und wo die Grenzen sind.', 'gut'); $('[data-c]', el).hidden = false; fertig();
+      }
+    });
+  },
+  fehler(el, a, fertig) {
+    const ok = new Set();
+    el.innerHTML = `<p>${esc(a.auftrag)}</p><div class="${a.umbruch ? 'umbruch' : ''}"><pre>${a.zeilen.map((z, i) => `<button type="button" class="z" data-i="${i}">${esc(Array.isArray(z) ? z[0] : z)}</button>`).join('')}</pre></div>${MELDUNG}<div data-f></div>`;
+    const m = $('.meldung', el);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-i]'); if (!b) return;
+      const z = a.zeilen[b.dataset.i];
+      if (!Array.isArray(z)) return melde(m, 'Diese Stelle ist in Ordnung.', 'schlecht');
+      if (!ok.has(b.dataset.i)) { ok.add(b.dataset.i); b.classList.add('gut'); $('[data-f]', el).insertAdjacentHTML('beforeend', `<p><b>${esc(z[0].trim())}</b><br>${esc(z[1])}</p>`); }
+      melde(m, ok.size === a.anzahl ? 'Alle gefunden. ' + a.schluss : `Gefunden: ${ok.size} von ${a.anzahl}.`, 'gut');
+      if (ok.size === a.anzahl) fertig();
+    });
+  },
+  log(el, a, fertig) {
+    const ok = new Set(), noetig = a.zeilen.filter(z => z[1] === 'wichtig').length;
+    el.innerHTML = `<p>${esc(a.auftrag)}</p><div class="umbruch"><pre>${a.zeilen.map((z, i) => `<button type="button" class="z" data-i="${i}">${esc(z[0])}</button>`).join('')}</pre></div>${MELDUNG}`;
+    const m = $('.meldung', el);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-i]'); if (!b) return;
+      const z = a.zeilen[b.dataset.i];
+      if (z[1] !== 'wichtig') { b.classList.add('schlecht'); return melde(m, z[2], 'schlecht'); }
+      ok.add(b.dataset.i); b.classList.add('gut');
+      melde(m, ok.size === noetig ? 'Genau diese drei. ' + a.schluss : `Gute Wahl. ${ok.size} von ${noetig}.`, 'gut');
+      if (ok.size === noetig) fertig();
+    });
+  },
+  reihenfolge(el, a, fertig) {
+    let i = 0;
+    el.innerHTML = `<p>${esc(a.auftrag)}</p><div class="antworten">${mische(a.teile.map((t, k) => [t, k])).map(([t, k]) => `<button type="button" data-k="${k}">${esc(t)}</button>`).join('')}</div>${MELDUNG}`;
+    const m = $('.meldung', el);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-k]'); if (!b || b.classList.contains('gut')) return;
+      if (+b.dataset.k !== i) return melde(m, i ? `Noch nicht. Was kommt nach „${a.teile[i - 1]}“?` : 'Damit fängt es noch nicht an.', 'schlecht');
+      i++; b.classList.add('gut'); b.textContent = i + '. ' + a.teile[i - 1];
+      melde(m, i === a.teile.length ? 'Alles in der richtigen Reihenfolge.' : 'Richtig. Weiter.', 'gut');
+      if (i === a.teile.length) fertig();
+    });
+  }
+};
+/* Eine Frage nach der anderen */
+function quiz(el, n, fertig) {
+  const f = LEKTIONEN[n - 1].quiz; let i = 0;
+  const zeige = () => { el.innerHTML = `<p class="wo">Frage ${i + 1} von ${f.length}</p><p class="frage" tabindex="-1">${esc(f[i][0])}</p><div class="antworten">${f[i][1].map((t, j) => `<button type="button" data-k="${j}">${esc(t)}</button>`).join('')}</div>${MELDUNG}<div data-n></div>`; };
+  el.addEventListener('click', e => {
+    if (e.target.closest('[data-weiter]')) { i++; zeige(); $('.frage', el).focus(); return; }
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    const gut = +b.dataset.k === f[i][2];
+    b.classList.add(gut ? 'gut' : 'schlecht');
+    melde($('.meldung', el), gut ? 'Richtig. ' + f[i][3] : 'Nicht ganz. Versuch es noch einmal.', gut ? 'gut' : 'schlecht');
+    if (gut && i < f.length - 1) $('[data-n]', el).innerHTML = '<button type="button" class="haupt" data-weiter>Nächste Frage</button>';
+    if (gut && i === f.length - 1) fertig();
+  });
+  zeige();
+}
+
+
+/* ---------- Simulation ---------- */
+let uhren = [];
+const stoppe = () => { uhren.forEach(clearInterval); uhren = []; };
+const klemme = (x, a, b) => Math.min(b, Math.max(a, x));
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function regenbogen(g) { const f = k => { const x = (k + g / 30) % 12; return Math.round(255 * (.5 - .5 * Math.max(-1, Math.min(x - 3, 9 - x, 1)))); }; return [f(0), f(8), f(4)]; }
+
+function simulation(el, n, fertig) {
+  const s = {
+    board: {on: false, b: 100, fx: ''}, led: {on: false, b: 100, fx: ''}, strip: {on: false, b: 60, fx: '', rgb: '#ffb43c'},
+    flip: false, ha: true, gedrueckt: 0, offlineDruck: false, tasterAn: false, farbeGewaehlt: false,
+    luft: {t: 21.5, h: 48}, mess: {t: 21.5, h: 48}, verlaufT: [21.5], verlaufH: [48], hauch: 0, gehaucht: false,
+    zaehler: 0, wartet: -1, alarm: false, entwarnt: false
+  };
+  const lampe = (k, name, fx) => `<div class="geraet" data-lampe="${k}"><label class="wahl"><input type="checkbox" data-f="on"><b>${name}</b></label>
+    <label>Helligkeit <span data-b></span><input type="range" min="1" max="100" data-f="b"></label><div class="reihe">
+    <label>Effekt <select data-f="fx"><option value="">Kein Effekt</option>${fx.map(f => `<option>${f}</option>`).join('')}</select></label>
+    ${k === 'strip' ? '<label class="wahl">Farbe <input type="color" data-f="rgb"></label>' : ''}</div></div>`;
+  const messwert = (k, name) => `<div class="geraet"><div class="reihe"><b>${name}</b><span class="wert" data-m="${k}"></span></div><svg class="verlauf" viewBox="0 0 300 56" preserveAspectRatio="none" role="img" aria-label="Verlauf ${name}"><polyline data-v="${k}" fill="none" stroke="var(--blau)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg></div>`;
+
+  el.innerHTML = `<div class="karte"><h3>Probier das aus</h3><ul class="missionen">${LEKTIONEN[n - 1].missionen.map(m => `<li>${m[0]}<span data-ok></span></li>`).join('')}</ul></div><div class="zwei"><div><div class="matte">${aufbau(n, false)}</div>
+    ${n === 2 ? `<div class="reihe" style="margin-top:14px"><button type="button" data-a="flip" aria-pressed="false">LED umdrehen</button></div><div style="margin-top:14px"><label>Anderer Widerstand: <b data-ohm></b><input type="range" id="ohm" min="220" max="1000" step="10" value="1000"></label><p data-strom></p></div>` : ''}
+    ${n >= 3 ? '<div class="reihe" style="margin-top:14px"><button type="button" class="haupt" data-a="druck">Taster drücken</button></div>' : ''}
+    ${n >= 4 ? `<div class="karte" style="margin-top:18px"><h3>Luft im Raum</h3><label>Temperatur: <b data-l="t"></b><input type="range" id="luft-t" min="15" max="32" step="0.5"></label><label>Luftfeuchtigkeit: <b data-l="h"></b><input type="range" id="luft-h" min="35" max="85" step="1"></label><div class="reihe"><button type="button" data-a="hauch">Sensor anhauchen</button></div><p style="margin:12px 0 0">Zeitraffer: ${n === 6 ? '30 Sekunden dauern hier 1 Sekunde, die 5 Minuten also etwa 10 Sekunden.' : '30 Sekunden zwischen zwei Messungen dauern hier 3 Sekunden.'}</p></div>` : ''}
+    </div><div>
+    <div class="karte"><h3>Home Assistant (nachgebaut)</h3>
+      ${n === 3 ? '<button type="button" data-a="ha">Home Assistant trennen</button><p data-ha role="status" style="margin:10px 0"></p>' : ''}
+      <fieldset data-feld><legend class="schild" style="float:none">Starterkit</legend>
+      ${lampe('board', 'Board-LED', ['Pulse'])}${n >= 2 ? lampe('led', 'Steckbrett-LED', ['Blinken']) : ''}${n >= 5 ? lampe('strip', 'LED-Streifen', ['Rainbow', 'Color Wipe']) : ''}
+      ${n >= 3 ? '<div class="geraet reihe" style="justify-content:space-between"><b>Taster</b><span data-taster></span></div>' : ''}
+      ${n >= 4 ? messwert('t', 'Temperatur') + messwert('h', 'Luftfeuchtigkeit') : ''}
+      ${n >= 6 ? '<div class="geraet reihe"><b>WLAN-Signal</b><span>−58 dBm (Beispielwert)</span></div>' : ''}</fieldset>
+      ${n >= 5 ? '<p data-ma></p>' : ''}${n === 6 ? '<div class="notiz" role="status" data-auto></div>' : ''}</div>
+    </div></div>`;
+
+  const erledigt = new Set();
+  function pruefe() {
+    LEKTIONEN[n - 1].missionen.forEach((m, i) => {
+      if (erledigt.has(i) || !m[1](s)) return;
+      erledigt.add(i); const li = $$('.missionen li', el)[i]; li.classList.add('ok'); $('[data-ok]', li).textContent = ' (geschafft)';
+    });
+    if (erledigt.size === LEKTIONEN[n - 1].missionen.length) fertig();
+  }
+  const setze = (sel, t) => { const x = $(sel, el); if (x && x.textContent !== t) x.textContent = t; };
+  const zahl = (x, k = 1) => x.toFixed(k).replace('.', ',');
+
+  /* Bedienfelder an den Zustand angleichen */
+  function gleiche() {
+    $$('[data-lampe]', el).forEach(d => {
+      const q = s[d.dataset.lampe];
+      $$('[data-f]', d).forEach(f => { if (f.type === 'checkbox') f.checked = q.on; else f.value = q[f.dataset.f]; });
+      $('[data-b]', d).textContent = q.b + ' %';
+    });
+    setze('[data-taster]', s.ha ? (s.tasterAn ? 'An' : 'Aus') : 'nicht verfügbar');
+    setze('[data-ha]', s.ha ? 'Verbunden.' : 'Getrennt. Das Gerät läuft trotzdem weiter.');
+    const feld = $('[data-feld]', el); feld.disabled = !s.ha;
+    for (const k of ['t', 'h']) {
+      setze(`[data-l=${k}]`, zahl(s.luft[k], k === 't' ? 1 : 0) + (k === 't' ? ' °C' : ' %'));
+      setze(`[data-m=${k}]`, zahl(s.mess[k]) + (k === 't' ? ' °C' : ' %'));
+      const v = $(`[data-v=${k}]`, el), reihe = k === 't' ? s.verlaufT : s.verlaufH, [u, o] = k === 't' ? [14, 33] : [30, 95];
+      if (v) v.setAttribute('points', (reihe.length < 2 ? [...reihe, ...reihe] : reihe).map((x, i, r) => `${300 * i / (r.length - 1)},${54 - 52 * (x - u) / (o - u)}`).join(' '));
+    }
+    if (n === 6) setze('[data-auto]', s.alarm ? `Bitte lüften. Luftfeuchtigkeit: ${zahl(s.mess.h)} %` : s.wartet >= 0 ? `Über 60 % seit ${zahl(s.wartet / 2)} von 5 Minuten.` : 'Keine Benachrichtigung. Die Automation wartet auf mehr als 60 %.');
+    pruefe();
+  }
+
+  /* Lichter zeichnen */
+  const staerke = (q, t) => !q.on ? 0 : q.b / 100 * (ruhig ? 1 : q.fx === 'Pulse' ? .5 + .5 * Math.sin(t / 500) : q.fx === 'Blinken' ? +(t % 1000 < 500) : 1);
+  function male() {
+    const t = performance.now(), b = staerke(s.board, t);
+    $('.bled', el).setAttribute('fill', b > .02 ? '#8fd0ff' : '#dfe8f5'); $('.bschein', el).setAttribute('opacity', .8 * Math.sqrt(b));
+    if (n >= 2) { const l = s.flip ? 0 : staerke(s.led, t); $('.led', el).setAttribute('fill', l > .02 ? '#ff6b4d' : '#c95a52'); $('.schein', el).setAttribute('opacity', .65 * Math.sqrt(l)); }
+    if (n >= 5) {
+      const grund = hexRgb(s.strip.rgb); let summe = 0;
+      for (let i = 0; i < 4; i++) {
+        let c = grund;
+        if (s.strip.fx === 'Rainbow') c = regenbogen(((ruhig ? 0 : t / 15) + i * 90) % 360);
+        if (s.strip.fx === 'Color Wipe') { const r = Math.floor(t / 150), voll = Math.floor(r / 4); c = regenbogen((ruhig ? 0 : (r % 4 >= i ? voll : voll - 1) * 100) % 360); }
+        const an = s.strip.on ? s.strip.b / 100 : 0; summe += c.reduce((x, y) => x + y, 0) / 255 * 20 * .4 * an;
+        $('.p' + i, el).setAttribute('fill', an ? `rgb(${c})` : '#d5d0bd'); const g = $('.ps' + i, el); g.setAttribute('fill', `rgb(${c})`); g.setAttribute('opacity', .75 * Math.sqrt(an));
+      }
+      if (male.nr++ % 8 === 0) setze('[data-ma]', `Strom des Streifens nach Faustformel: etwa ${Math.round(summe)} mA. Mit der 40-%-Grenze sind es höchstens rund 0,1 A.`);
+    }
+  }
+  male.nr = 0;
+
+  /* Eine Messung; in Lektion 6 läuft danach die Automation */
+  function messung() {
+    const alt = s.mess.h;
+    s.mess = {t: s.luft.t + (s.hauch ? 1.5 : 0), h: klemme(s.luft.h + s.hauch, 0, 99)};
+    s.hauch = s.hauch > 8 ? s.hauch - 8 : 0;
+    s.verlaufT = [...s.verlaufT, s.mess.t].slice(-30); s.verlaufH = [...s.verlaufH, s.mess.h].slice(-30);
+    if (n === 6) {
+      const h = s.mess.h;
+      if (h > 60) { if (alt <= 60) s.wartet = 0; else if (s.wartet >= 0) s.wartet++; } else s.wartet = -1;
+      if (s.wartet >= 10) { s.wartet = -1; s.alarm = true; s.entwarnt = false; s.strip = {on: true, b: 60, fx: '', rgb: '#ff0000'}; s.led = {on: true, b: s.led.b, fx: 'Blinken'}; }
+      if (h < 55 && alt >= 55) { if (s.alarm) s.entwarnt = true; s.alarm = false; s.strip.on = false; s.strip.fx = ''; s.led.on = false; s.led.fx = ''; }
+    }
+    gleiche();
+  }
+  function druecke() {
+    s.gedrueckt++; s.tasterAn = true; s.led.on = !s.led.on; if (!s.led.on) s.led.fx = '';
+    if (!s.ha) s.offlineDruck = true;
+    const k = $('.tknopf', el); k.setAttribute('r', 8); gleiche();
+    setTimeout(() => { s.tasterAn = false; k.setAttribute('r', 11); if (el.isConnected) gleiche(); }, 250);
+  }
+  function rechne() {
+    const o = $('#ohm', el); if (!o) return;
+    setze('[data-ohm]', o.value + ' Ω'); setze('[data-strom]', `Dann fließen etwa ${zahl(1300 / o.value)} Milliampere durch eine rote LED. Mehr Ohm, weniger Strom.`);
+  }
+
+  el.addEventListener('input', e => {
+    const f = e.target, d = f.closest('[data-lampe]');
+    if (f.id === 'ohm') return rechne();
+    if (f.id === 'luft-t' || f.id === 'luft-h') { s.luft[f.id.slice(-1)] = +f.value; return gleiche(); }
+    if (!d) return;
+    const q = s[d.dataset.lampe], k = f.dataset.f;
+    if (k === 'on') { q.on = f.checked; if (!q.on) q.fx = ''; }
+    else { q[k] = k === 'b' ? +f.value : f.value; q.on = true; }
+    if (k === 'rgb') { s.farbeGewaehlt = true; q.fx = ''; }
+    gleiche(); male();
+  });
+  el.addEventListener('click', e => {
+    if (e.target.closest('.tdruck')) return druecke();
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'druck') druecke();
+    if (b.dataset.a === 'hauch') { s.hauch = 30; s.gehaucht = true; b.textContent = 'Angehaucht, Messung folgt'; setTimeout(() => { b.textContent = 'Sensor anhauchen'; }, 1800); }
+    if (b.dataset.a === 'ha') { s.ha = !s.ha; b.textContent = s.ha ? 'Home Assistant trennen' : 'Home Assistant verbinden'; }
+    if (b.dataset.a === 'flip') { s.flip = !s.flip; b.setAttribute('aria-pressed', s.flip); $('.lang', el).textContent = s.flip ? 'kurz' : 'lang'; $('.kurz', el).textContent = s.flip ? 'lang' : 'kurz'; }
+    gleiche();
+  });
+  if (n >= 4) { $('#luft-t', el).value = s.luft.t; $('#luft-h', el).value = s.luft.h; uhren.push(setInterval(messung, n === 6 ? 1000 : 3000)); }
+  uhren.push(setInterval(male, ruhig ? 400 : 80));
+  rechne(); gleiche(); male();
+}
+
+/* ---------- Texte, die mehrere Schritte brauchen ---------- */
+const k = t => `<span class="k">${t}</span>`;
+const SICHERHEIT = `<ol>
+  <li><b>Nur USB.</b> Nie etwas an die Steckdose (230 V) anschließen. Ein USB-Netzteil ist in Ordnung.</li>
+  <li><b>Erst USB abziehen, dann umstecken.</b></li>
+  <li><b>Pins mit Nummern vertragen nur 3,3 V,</b> nie 5 V.</li>
+  <li><b>VBUS führt 5 V</b> und versorgt nur den LED-Streifen. Nie auf den Plus-Streifen des Steckbretts, nie an einen anderen Pin.</li>
+  <li><b>Eine einzelne LED nie ohne Widerstand.</b></li>
+  <li><b>Wird etwas heiß oder riecht komisch:</b> sofort USB abziehen.</li></ol>`;
+const WOERTER = {
+  pin: ['Pin', 'Ein Metallstift am Board. Dort steckst du Kabel an.'],
+  gpio: ['GPIO', 'Ein Pin, den dein Programm steuert oder abfragt. GPIO3 ist der Pin mit der Nummer 3.'],
+  gnd: ['GND', 'Der Minuspol. Jeder Strom braucht den Rückweg dorthin.'],
+  volt: ['Volt (V)', 'Der „Druck“, mit dem Strom fließt. Zu viel davon zerstört Bauteile.'],
+  esphome: ['ESPHome', 'Kostenloses Programm. Es macht aus deinem Text ein fertiges Programm für das Board.'],
+  yaml: ['YAML', 'Eine Schreibweise für Einstellungen. Die Einrückung am Zeilenanfang zählt mit.'],
+  konfig: ['Konfiguration', 'Der Text, der beschreibt, was dein Gerät können soll.'],
+  flashen: ['Flashen', 'Ein Programm auf das Board übertragen.'],
+  ha: ['Home Assistant', 'Die Zentrale für dein Smart Home. Sie läuft bei dir zu Hause.'],
+  secret: ['Secrets', 'Eine eigene Datei für Passwörter. Deine Konfiguration verweist nur darauf, mit „!secret“.'],
+  apikey: ['api_key', 'Der Schlüssel, mit dem Board und Home Assistant verschlüsselt reden.'],
+  validate: ['Validate', 'Prüft deinen Text auf Fehler. Es passiert noch nichts am Board.'],
+  prompt: ['Prompt', 'Deine Nachricht an eine KI.'],
+  ohm: ['Ohm (Ω)', 'Maß für Widerstand. Mehr Ohm: weniger Strom, dunklere LED.'],
+  i2c: ['I²C', 'Zwei Leitungen (SDA für Daten, SCL für den Takt), die sich mehrere Sensoren teilen.'],
+  din: ['DIN', '„Data in“: Hier gehen die Daten in den Streifen hinein.'],
+  log: ['Log', 'Das Tagebuch des Boards. Bei Problemen steht dort oft der Grund.'],
+  automation: ['Automation', 'Eine Regel in Home Assistant: Wenn das passiert, dann tu jenes.'],
+  entity: ['Entity-ID', 'Der genaue Name eines Werts oder einer Lampe in Home Assistant, z. B. sensor.starterkit_temperatur.']
+};
+const UNGETESTET = 'Diese Datei ist nur gegen die Dokumentation zu ESPHome 2026.12.0 geprüft. Sie wurde noch nie validiert, kompiliert oder auf einem Board getestet.';
+const PRUEFPROMPT = '„Validate“ meldet bei meiner ESPHome-Konfiguration für einen ESP32-S2 mini diesen Fehler:\n[Fehlermeldung einfügen]\nErkläre mir die Meldung einfach. Ändere keine Pins und zeig nur die Zeilen, die ich ändern muss.';
+
+/* ---------- Bauteile zum Antippen ---------- */
+const bild = i => `<svg viewBox="0 0 84 60" aria-hidden="true">${i}</svg>`;
+const TEILE = [
+  ['Board', bild('<rect x="24" y="4" width="36" height="52" rx="4" fill="#343a94"/><rect x="34" y="14" width="16" height="16" fill="#17171c"/><rect x="35" y="48" width="14" height="10" rx="2" fill="#b9bdc8"/><path d="M27 10v36M57 10v36" stroke="#e8c766" stroke-width="3" stroke-dasharray="3 3"/>'), 'Der kleine Computer, ein ESP32-S2 mini. Er kann WLAN und steuert alles andere.'],
+  ['USB-Kabel', bild('<path d="M14 30H40c12 0 6 18 20 18" fill="none" stroke="#777" stroke-width="5"/><rect x="4" y="23" width="16" height="14" rx="2" fill="#b9bdc8"/><rect x="58" y="42" width="16" height="12" rx="5" fill="#b9bdc8"/>'), 'Bringt Strom und beim ersten Mal das Programm. Es muss ein Datenkabel sein: Manche Kabel können nur laden.'],
+  ['Steckbrett', bild('<rect x="4" y="8" width="76" height="44" rx="4" fill="#fdfcf7" stroke="#aaa594"/><path d="M8 14h68M8 46h68" stroke="#d7332c" stroke-width="2"/><path d="M12 22h62M12 27h62M12 34h62M12 39h62" stroke="#6d695e" stroke-width="2.5" stroke-dasharray="2.5 4"/>'), 'Hier steckst du alles zusammen. Ohne Löten, immer wieder lösbar.'],
+  ['Steckkabel', bild('<path d="M12 48C12 6 44 58 46 14" fill="none" stroke="#e86a00" stroke-width="5"/><path d="M34 50C34 14 68 52 70 12" fill="none" stroke="#1f74e0" stroke-width="5"/>'), 'Verbinden zwei Löcher im Steckbrett. Die Farbe ist egal, sie hilft nur dir.'],
+  ['LEDs', bild('<path d="M30 30V18a12 12 0 0 1 24 0v12z" fill="#e5322d"/><path d="M37 30v26M47 30v16" stroke="#888" stroke-width="3"/>'), 'Kleine Lämpchen. Das lange Bein ist Plus. Zwei der drei sind Reserve.'],
+  ['Widerstände', bild('<path d="M4 30h76" stroke="#888" stroke-width="3"/><rect x="24" y="21" width="36" height="18" rx="8" fill="#d9b77c"/><path d="M32 21v18M40 21v18M50 21v18" stroke="#7a3b12" stroke-width="4"/>'), 'Bremsen den Strom, damit LED und Board heil bleiben. Die Richtung ist egal. Deine haben 1 kΩ (1000 Ohm), einer ist Reserve.'],
+  ['Taster', bild('<path d="M20 20h44M20 42h44" stroke="#999" stroke-width="5"/><rect x="26" y="14" width="32" height="34" rx="4" fill="#4a4a50"/><circle cx="42" cy="31" r="10" fill="#17171c"/>'), 'Ein Knopf. Solange du drückst, lässt er Strom durch.'],
+  ['Sensormodul', bild('<rect x="14" y="8" width="56" height="38" rx="4" fill="#2f479f"/><rect x="22" y="15" width="14" height="14" fill="#c9ccd4"/><rect x="48" y="18" width="10" height="10" fill="#c9ccd4"/><path d="M24 44v13M36 44v13M48 44v13M60 44v13" stroke="#c49b2c" stroke-width="4"/>'), 'Misst Temperatur, Luftfeuchtigkeit und Luftdruck. Zwei Sensoren auf einer Platine: AHT20 und BMP280.'],
+  ['LED-Streifen', bild('<rect x="2" y="20" width="80" height="20" rx="3" fill="#fffef8" stroke="#aaa594"/><circle cx="15" cy="30" r="6" fill="#e5322d"/><circle cx="33" cy="30" r="6" fill="#ff8a00"/><circle cx="51" cy="30" r="6" fill="#12a37f"/><circle cx="69" cy="30" r="6" fill="#2f6bff"/>'), 'Vier bunte LEDs, jede einzeln steuerbar. Das einzige Teil, das 5 V bekommt.']
+];
+
+/* ---------- Stecken: Teil für Teil ----------
+   zeigt: was in der Zeichnung erscheint. pin: diesen Punkt zuerst antippen. */
+const STECKEN = {
+  2: {
+    schritte: [
+      {t: 'Widerstand über die Rille stecken', d: 'Ein Bein links, eins rechts, beide in derselben Reihe. Richtung egal.', zeigt: ['r3']},
+      {t: 'LED einsetzen', d: 'Das <b>lange</b> Bein rechts neben den Widerstand, in dieselbe Reihe. Das <b>kurze</b> Bein in den rechten Minus-Streifen.', zeigt: ['led']},
+      {t: 'Kabel von GPIO3 zum Widerstand', d: 'Vom Loch neben Pin 3 in die Widerstands-Reihe, linke Seite.', pin: '3', zeigt: ['w3']},
+      {t: 'Kabel von GND zum rechten Minus-Streifen', d: 'Damit ist der Kreis geschlossen: GPIO3, Widerstand, LED, GND.', pin: 'GND', zeigt: ['gnd']}
+    ],
+    kontrolle: ['Das lange LED-Bein steckt in der Reihe des Widerstands', 'Der Widerstand sitzt zwischen GPIO3 und LED', 'GND geht in den rechten Minus-Streifen']
+  },
+  3: {
+    schritte: [
+      {t: 'Taster über die Rille stecken', d: 'Zwei Beine links, zwei rechts. Fest eindrücken, bis er aufsitzt.', zeigt: ['taster']},
+      {t: 'Kabel von GPIO5 zum Taster', d: 'An das linke untere Bein.', pin: '5', zeigt: ['w5']},
+      {t: 'Kabel vom Minus-Streifen zum Taster', d: 'An das Bein <b>schräg gegenüber</b>, rechts oben.', pin: 'R-', zeigt: ['tgnd']}
+    ],
+    kontrolle: ['Die beiden Taster-Kabel liegen schräg gegenüber', 'Das Kabel sitzt an 5, nicht an 7 oder 3', 'Der Taster sitzt flach auf dem Brett']
+  },
+  4: {
+    schritte: [
+      {t: 'Kabel von 3V3 zum linken Plus-Streifen', d: 'Jetzt liegen dort 3,3 V an.', pin: '3V3', zeigt: ['v33']},
+      {t: 'Sensormodul einstecken', d: 'Oben ins Brett, jeder der vier Pins in einer eigenen Reihe. Lass links daneben Löcher frei.', zeigt: ['modul']},
+      {t: 'VDD zum Plus-Streifen', d: 'Auf manchen Modulen heißt es VCC oder VIN.', pin: 'L+', zeigt: ['dplus']},
+      {t: 'GND zum rechten Minus-Streifen', d: 'Das ist der, an dem schon GND vom Board liegt.', pin: 'R-', zeigt: ['dminus']},
+      {t: 'SDA zu GPIO11', d: 'Die Datenleitung.', pin: '11', zeigt: ['dsda']},
+      {t: 'SCL zu GPIO12', d: 'Der Takt.', pin: '12', zeigt: ['dscl']}
+    ],
+    kontrolle: ['VDD hängt am Plus-Streifen mit 3,3 V, nicht an VBUS', 'Jedes Kabel passt zum Aufdruck auf meinem Modul', 'SDA an 11, SCL an 12']
+  },
+  5: {
+    schritte: [
+      {t: 'DIN vom Streifen zu GPIO9', d: 'Direkt ins Loch neben Pin 9. Benutze das Streifen-Ende, von dem der Pfeil <b>weg</b> zeigt.', pin: '9', zeigt: ['streifen', 'w9']},
+      {t: 'GND vom Streifen zum rechten Minus-Streifen', d: 'Meist das schwarze Kabel. Im Zweifel gilt der Aufdruck.', pin: 'R-', zeigt: ['sgnd']},
+      {t: '5V vom Streifen zu VBUS', d: 'Meist das rote Kabel. Direkt ins Loch neben VBUS.', pin: 'VBUS', zeigt: ['s5']}
+    ],
+    kontrolle: ['VBUS geht nur zum Streifen, nicht zum Plus-Streifen', 'DIN steckt direkt neben GPIO9', 'Der Pfeil auf dem Streifen zeigt vom Anschluss weg', 'GND von Board und Streifen liegen am selben Minus-Streifen']
+  }
+};
+const TEILELISTE = {
+  1: ['Board', 'USB-Kabel'],
+  2: ['Steckbrett', 'LED', 'Widerstand', '2 Steckkabel'],
+  3: ['Taster (oder nur ein Kabel, siehe Tipp beim Stecken)', '2 Steckkabel'],
+  4: ['Sensormodul', '5 Steckkabel'],
+  5: ['LED-Streifen', 'am besten ein USB-Netzteil mit mindestens 1 A'],
+  6: ['nichts Neues']
+};
+/* Welche Zeilen gehören zu welchem Begriff (gleiche Reihenfolge wie begriffe) */
+const MARKEN = {
+  1: [/^(esphome|esp32):|^  (name|friendly_name|variant):/, /^(api|ota):|^  - platform: esphome|encryption:|api_key/, /!secret/, /ledc|board_ausgang$|GPIO15$/, /^light:|monochromatic|Board-LED/],
+  2: [/led_ausgang/, /GPIO3$/, /ALWAYS_OFF/, /strobe|Blinken/],
+  3: [/pullup/, /inverted/, /delayed_on/, /on_press|light\.toggle/],
+  4: [/^i2c:|sda:|scl:|scan:/, /aht10|AHT20$/, /bmp280|0x77/, /update_interval/, /accuracy/],
+  5: [/esp32_rmt/, /channel_colors/, /num_leds/, /color_correct|Nicht erhöhen/],
+  6: [/wifi_signal|WLAN-Signal|60s/]
+};
+const HILFEPROMPT = {
+  3: 'Board: ESP32-S2 mini mit ESPHome. Ein Taster hängt an GPIO5 und GND, der Pin ist mit pullup und inverted eingestellt.\nProblem: [beschreiben, z. B. „Taster ist immer an“].\nFühre mich Schritt für Schritt durch die Fehlersuche. Stelle immer nur eine Frage und warte auf meine Antwort.',
+  5: 'Board: ESP32-S2 mini mit ESPHome. Streifen: WS2812B, 5 V, 4 LEDs, versorgt über VBUS, Daten direkt an GPIO9, GND gemeinsam.\nProblem: [beschreiben, z. B. „alles dunkel“].\nFühre mich Schritt für Schritt durch die Fehlersuche. Stelle immer nur eine Frage. `color_correct` und `num_leds` bleiben unverändert.'
+};
+
+/* ---------- Bausteine für Schritte ---------- */
+/* Abhakliste; die Haken bleiben gespeichert */
+function liste(el, id, punkte, fertig) {
+  const ul = document.createElement('ul'); ul.className = 'liste';
+  ul.innerHTML = punkte.map((p, i) => `<li><input type="checkbox" id="h-${id}-${i}" ${stand.haken[id + i] ? 'checked' : ''} aria-label="Erledigt: Punkt ${i + 1}"><div>${p}</div></li>`).join('');
+  el.append(ul);
+  const pruefe = () => { if ($$(':scope>li>input', ul).every(x => x.checked)) fertig(); };
+  ul.addEventListener('change', e => {
+    const i = $$(':scope>li>input', ul).indexOf(e.target); if (i < 0) return;
+    if (e.target.checked) stand.haken[id + i] = 1; else delete stand.haken[id + i];
+    sichere(); pruefe();
+  });
+  pruefe();
+}
+/* Karten antippen, Text erscheint */
+function tippkarten(el, karten, fertig, alsKette) {
+  const ok = new Set();
+  el.insertAdjacentHTML('beforeend', `<div class="zwei"><div class="${alsKette ? 'kette' : 'karten'}">${karten.map((t, i) => `<button type="button" data-i="${i}" aria-pressed="false">${t[1] || ''}<span>${t[0]}</span></button>`).join('')}</div>
+    <div class="karte" role="status"><p class="gross" style="margin:0">Tippe ${alsKette ? 'die Stationen der Reihe nach' : 'ein Teil'} an.</p></div></div>`);
+  const aus = $('[role=status]', el);
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    $$('[data-i]', el).forEach(x => x.setAttribute('aria-pressed', x === b));
+    b.classList.add('gesehen'); ok.add(b.dataset.i);
+    const t = karten[b.dataset.i];
+    aus.innerHTML = `<h2>${t[0]}</h2><p class="gross">${t[2]}</p><p style="margin:0;color:var(--leise)">${ok.size} von ${karten.length} angesehen</p>`;
+    if (matchMedia('(max-width:820px)').matches) aus.scrollIntoView({block: 'nearest'});
+    if (ok.size === karten.length) fertig();
+  });
+}
+const kopierKnopf = (id, text) => `<button type="button" class="haupt" data-kopiere="${id}">${text}</button>`;
+const promptKnopf = (text, id, name = 'Prompt kopieren') => `<button type="button" class="haupt" data-prompt="${esc(text)}" ${id ? `data-anhang="${id}"` : ''}>${name}</button>`;
+
+/* ---------- Einzelne Schritte ---------- */
+const S = {
+  willkommen(el) {
+    el.innerHTML = `<div class="zwei"><div><p class="gross">Du baust ein kleines Gerät, das die Luft misst, bunt leuchtet und dich ans Lüften erinnert. Programmieren hilft dir dabei eine KI.</p>
+      <p class="gross">Du brauchst kein Vorwissen, kein Werkzeug und kein weiteres Dokument.</p>
+      <ul><li>Immer ein Schritt pro Seite. ${k('Weiter')} bringt dich zum nächsten.</li><li>Zuerst probierst du es in der Zeichnung, dann mit den echten Teilen.</li><li>Pause? Dein Stand bleibt in diesem Browser gespeichert.</li></ul></div>
+      <div class="matte">${aufbau(5, false)}</div></div>`;
+  },
+  teile(el, fertig) {
+    el.innerHTML = '<p>Leg alles vor dich hin und tippe die Teile an. Lass Tütchen, die du noch nicht brauchst, danach ruhig wieder zu.</p>';
+    tippkarten(el, TEILE, fertig);
+  },
+  regeln(el) { el.innerHTML = `<div class="gross">${SICHERHEIT}</div><p>Mit 3,3 V und 5 V aus USB bekommst du keinen Schlag. Kaputtgehen können aber die Teile.</p>`; },
+  regelspiel(el, fertig) {
+    AUFGABEN.sortieren(el, {ja: 'Geht', nein: 'Lieber nicht', teile: [
+      ['Das Board hängt am USB. Du steckst schnell ein Kabel um.', false, 'Erst USB abziehen. Ein Kabel, das kurz abrutscht, kann sonst das Board beschädigen.'],
+      ['Du steckst das Board an ein USB-Ladegerät vom Handy.', true, 'USB liefert 5 V, das passt.'],
+      ['Du verbindest VBUS mit GPIO5.', false, 'VBUS führt 5 V, der Pin verträgt nur 3,3 V.'],
+      ['Du steckst eine LED direkt zwischen GPIO3 und GND.', false, 'Da fehlt der Widerstand. Er begrenzt den Strom.'],
+      ['Es riecht komisch. Du ziehst sofort das USB-Kabel ab.', true, 'Genau. Danach in Ruhe die Kabel vergleichen.']
+    ]}, fertig);
+  },
+  board(el, fertig) {
+    el.innerHTML = '<p>Leg es so hin: Bauteile oben, USB unten. Tippe die Pins in der Zeichnung an.</p>';
+    const box = document.createElement('div'); el.append(box);
+    pinSpiel(box, fertig);
+    el.insertAdjacentHTML('beforeend', `<div class="notiz"><p><b>Am echten Board:</b> Die Nummern stehen paarweise auf der <b>Unterseite</b>, außen und innen, z. B. „VBUS/15“. Für dich zählt immer die äußere. Dreh das Board zum Nachsehen um: Links und rechts sind dann vertauscht.</p></div>`);
+  },
+  bereit(el, fertig) {
+    el.innerHTML = '<p>Hake ab, was da ist.</p>';
+    liste(el, 'bereit', [
+      '<b>Home Assistant läuft</b> und du kannst dich dort mit einem Admin-Konto anmelden.',
+      `<b>Ein Computer</b> mit USB-Anschluss und ${k('Chrome')} oder ${k('Edge')}. Laut ESPHome geht auch Firefox ab Version 151. Handy und Tablet reichen für die erste Übertragung nicht.`,
+      '<b>WLAN mit 2,4 GHz.</b> Das Board kann kein 5 GHz. Die meisten Router senden beides.<p>Bitte nicht das Gäste-WLAN: Dort findet Home Assistant das Board nicht.</p>',
+      '<b>Zugang zu einer KI,</b> zum Beispiel Claude im Browser.'
+    ], fertig);
+  },
+  kette(el, fertig) {
+    tippkarten(el, [
+      ['1. Du schreibst, was das Gerät können soll', '', 'Als kurzen Text, die Konfiguration. Für jede Lektion bekommst du hier eine fertige. Später änderst du sie mit einer KI.'],
+      ['2. ESPHome macht daraus ein Programm', '', 'Das erledigt der ESPHome Device Builder. Er läuft in deinem Home Assistant.'],
+      ['3. Das Programm kommt aufs Board', '', 'Beim ersten Mal über das USB-Kabel, danach über WLAN.'],
+      ['4. Das Board meldet sich bei Home Assistant', '', 'Dort tauchen Lampen, Taster und Messwerte von selbst auf.']
+    ], fertig, true);
+  },
+  builder(el, fertig) {
+    el.innerHTML = '<p>In Home Assistant, am Computer:</p>';
+    liste(el, 'builder', [
+      `${k('Einstellungen')} → ${k('Apps')} öffnen. In älteren Versionen heißt der Punkt „Add-ons“.`,
+      `${k('App installieren')} wählen und ${k('ESPHome Device Builder')} suchen.`,
+      `${k('Installieren')}, dann ${k('Starten')}. Das Installieren kann ein paar Minuten dauern.`,
+      `${k('Benutzeroberfläche öffnen')} (englisch „Open Web UI“). Du siehst eine leere Geräteliste.`,
+      'Schau nach der Version: Es sollte ESPHome <b>2026.12</b> oder neuer sein. Sonst zuerst aktualisieren.'
+    ], fertig);
+    el.insertAdjacentHTML('beforeend', `<details><summary>Die App steht nicht in der Liste</summary><div><p>Im App-Store oben rechts ${k('⋮')} → ${k('Repositories')}, diese Adresse hinzufügen und noch einmal suchen:</p><p><code>https://github.com/esphome/home-assistant-addon</code></p></div></details>
+      <details><summary>Bei mir gibt es keinen Punkt „Apps“</summary><div><p>Dann läuft Home Assistant vermutlich als Container. Nimm stattdessen das Programm ESPHome Device Builder für Windows, Mac oder Linux. Du lädst es auf <a href="https://esphome.io/install/" target="_blank" rel="noopener">esphome.io/install</a> herunter. Alles Weitere hier funktioniert genauso.</p></div></details>
+      <p style="margin-top:14px;color:var(--leise)">Knöpfe können in deiner Version etwas anders heißen. Der Device Builder ist englisch, deshalb stehen seine Knöpfe hier auf Englisch.</p>`);
+  },
+  secrets(el, fertig) {
+    const [wlan, eigene] = geheimzeilen();
+    el.innerHTML = `<p>Passwörter kommen in eine eigene Datei. So kannst du deine Konfiguration später gefahrlos einer KI zeigen.</p><div class="zwei"><div data-l></div><div>
+      <pre tabindex="0" aria-label="Zeilen für die Secrets"><code>${[...wlan, ...eigene].map(z => `<span class="z">${esc(z)}</span>`).join('')}</code></pre>
+      <div class="reihe" style="margin-top:12px"><button type="button" class="haupt" data-c="alle">Alle vier Zeilen kopieren</button><button type="button" data-c="eigene">Nur die unteren zwei</button></div>
+      <p style="margin-top:12px;color:var(--leise)">Schlüssel und Not-Passwort hat dein Browser gerade zufällig erzeugt. Sie werden nicht gespeichert und nirgends hingeschickt. Beim nächsten Öffnen stehen hier neue: Es zählt, was du im Device Builder gespeichert hast.</p></div></div>`;
+    liste($('[data-l]', el), 'secrets', [
+      `Im Device Builder ${k('Secrets')} öffnen und zur YAML-Ansicht wechseln. Hat er dich beim ersten Start nach dem WLAN gefragt, stehen <code>wifi_ssid</code> und <code>wifi_password</code> schon da.`,
+      'Die fehlenden Zeilen einfügen. Jeder Name darf nur einmal vorkommen. <b>Was schon da ist, behältst du.</b>',
+      '<b>Dort</b> den Namen und das Passwort deines WLANs zwischen die Anführungszeichen schreiben. Nicht hier auf der Seite.<p>Enthält dein Passwort <code>"</code> oder <code>\\</code>, nimm außen einfache Anführungszeichen: <code>\'…\'</code></p>',
+      `${k('Save')} klicken.`
+    ], fertig);
+    el.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) kopiere((b.dataset.c === 'alle' ? [...wlan, ...eigene] : eigene).join('\n') + '\n', b); });
+  },
+  anlegen(el, fertig) {
+    liste(el, 'anlegen', [
+      `Im Device Builder ${k('Create device')} klicken.`,
+      `${k('Empty Configuration')} wählen. Falls du es nicht siehst: Es steckt unter ${k('Advanced set up options')}.`,
+      `Als Namen <b>Starterkit</b> eintragen und abschließen.`,
+      `Beim neuen Gerät ${k('Edit')} öffnen. Im Textfeld alles markieren (Strg+A, am Mac Cmd+A) und durch lektion1.yaml ersetzen.<div class="reihe">${kopierKnopf('yaml-1', 'lektion1.yaml kopieren')}</div>`,
+      `${k('Save')} klicken.`,
+      `${k('⋮')} → ${k('Validate')}. Warte auf das Ergebnis.<p>${UNGETESTET} Dieser Klick ist also die erste echte Prüfung.</p>`
+    ], fertig);
+    el.insertAdjacentHTML('beforeend', validateHilfe('yaml-1'));
+  },
+  downloadmodus(el, fertig) {
+    let taste = false, usb = false, stufe = 0;
+    el.innerHTML = `<p>Nur beim ersten Mal musst du dem Board sagen: „Gleich kommt ein neues Programm.“ Probier den Griff hier, dann in echt.</p>
+      <div class="zwei"><div class="matte">${aufbau(1, false)}</div><div><ol class="gross"><li>Taste <b>0</b> gedrückt halten</li><li>USB-Kabel einstecken</li><li>Taste <b>0</b> loslassen</li></ol>
+      <div class="reihe"><button type="button" data-a="taste" aria-pressed="false">Taste 0 halten</button><button type="button" data-a="usb" aria-pressed="false">USB einstecken</button></div>${MELDUNG}
+      <p>Die Taste 0 sitzt neben <b>RST</b>. Das Board zeigt im Download-Modus nichts an, das ist normal.</p></div></div>`;
+    const m = $('.meldung', el), t = $('[data-a=taste]', el), u = $('[data-a=usb]', el);
+    el.addEventListener('click', e => {
+      const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+      if (a === 'taste') {
+        taste = !taste;
+        if (!taste && stufe === 1) { stufe = 2; melde(m, 'Geschafft: Download-Modus. Jetzt dasselbe mit dem echten Board, am Computer.', 'gut'); fertig(); }
+        else melde(m, taste ? (usb ? 'Das Board läuft schon. Zieh zuerst USB ab.' : 'Gut, weiter gedrückt halten.') : '');
+      } else {
+        usb = !usb;
+        if (!usb) { stufe = 0; melde(m, 'USB ist ab. Neuer Versuch.'); }
+        else if (taste) { stufe = 1; melde(m, 'Richtig. Jetzt die Taste loslassen.', 'gut'); }
+        else melde(m, 'So startet das Board ganz normal. Zieh USB wieder ab und halte zuerst die Taste 0.', 'schlecht');
+      }
+      t.setAttribute('aria-pressed', taste); t.textContent = taste ? 'Taste 0 loslassen' : 'Taste 0 halten';
+      u.setAttribute('aria-pressed', usb); u.textContent = usb ? 'USB abziehen' : 'USB einstecken';
+      $('.k0', el).setAttribute('fill', taste ? '#ffc61a' : '#20222c'); $('.usb', el).setAttribute('fill', usb ? '#6fdb9f' : '#d6d9e2');
+    });
+  },
+  flashen(el, fertig) {
+    el.innerHTML = '<p>Das echte Board steckt im Download-Modus am Computer.</p>';
+    liste(el, 'flashen', [
+      `Im Device Builder bei Starterkit ${k('Install')} klicken.`,
+      `${k('Plug into this computer')} wählen. Das erste Übersetzen kann etliche Minuten dauern.`,
+      `Öffnet sich eine zweite Seite oder ein Knopf ${k('Open USB flasher')}, folge ihm und lass beide Seiten offen. Pop-ups erlauben, falls der Browser fragt.`,
+      'Im Browserfenster den Anschluss des Boards auswählen und verbinden. Der Name enthält meist „ESP32-S2“.',
+      'Warten, bis die Übertragung als fertig gemeldet wird.',
+      '<b>Einmal kurz RST drücken.</b> Erst dann startet das neue Programm. Meldet der Browser jetzt eine verlorene Verbindung, ist das kein Problem.'
+    ], fertig);
+    el.insertAdjacentHTML('beforeend', `<details><summary>Es erscheint kein Anschluss</summary><div><p>Zwei häufige Gründe: Das Kabel kann nur laden, oder das Board ist nicht im Download-Modus. Nimm ein anderes Kabel und wiederhole den Griff: 0 halten, einstecken, loslassen.</p></div></details>
+      <details><summary>„Plug into this computer“ geht nicht</summary><div><ol><li>Stattdessen ${k('Download firmware binary')} wählen und die Datei ${k('Factory image')} speichern.</li><li><a href="https://web.esphome.io" target="_blank" rel="noopener">web.esphome.io</a> in Chrome oder Edge öffnen. Das ist das Übertragungsprogramm von ESPHome.</li><li>${k('Connect')}, Anschluss wählen, ${k('Install')}, die Datei auswählen.</li><li>Danach RST drücken.</li></ol></div></details>
+      <details><summary>Der Text im Fenster endet mit einem Fehler</summary><div><p>Kopiere die letzten Zeilen in den Prompt. Lies sie vorher durch und lösche WLAN-Namen und Passwörter.</p>${promptKnopf('Ich spiele ESPHome zum ersten Mal per USB auf einen ESP32-S2 mini. Der Vorgang endet mit diesem Fehler:\n[letzte Zeilen einfügen]\nErkläre mir die Meldung einfach und nenne die drei wahrscheinlichsten Ursachen mit je einer Prüfung.', '')}</div></details>`);
+  },
+  hinzufuegen(el, fertig) {
+    liste(el, 'hinzu', [
+      'Eine Minute warten, damit sich das Board mit dem WLAN verbindet.',
+      `In Home Assistant ${k('Einstellungen')} → ${k('Geräte & Dienste')} öffnen.`,
+      `Unter ${k('Entdeckt')} steht „Starterkit“. ${k('Hinzufügen')} klicken und bestätigen.`,
+      `Fragt er nach einem Schlüssel: im Device Builder beim Gerät ${k('⋮')} → ${k('Show encryption key')}, kopieren, in Home Assistant einfügen.`
+    ], fertig);
+    el.insertAdjacentHTML('beforeend', `<details><summary>„Starterkit“ taucht nicht auf</summary><div><ol><li>RST gedrückt? Sonst jetzt.</li>
+      <li>Schau mit dem Handy in die WLAN-Liste. Gibt es dort nach etwa eineinhalb Minuten <b>„Starterkit Fallback“</b>, kam das Board nicht in dein WLAN. Verbinde dich damit (Passwort: <code>fallback_password</code> aus deinen Secrets). Es öffnet sich eine Seite, auf der du das WLAN neu auswählst. Öffnet sie sich nicht: <code>http://192.168.4.1</code> eingeben. Korrigiere danach auch die Secrets.</li>
+      <li>Zeigt der Device Builder „Online“, aber Home Assistant nichts: unten rechts ${k('Integration hinzufügen')} → ESPHome, als Adresse <code>starterkit.local</code>.</li></ol></div></details>`);
+  },
+  steckbrett(el, fertig) {
+    const x0 = [24, 40, 72, 88, 104, 120, 136, 184, 200, 216, 232, 248, 280, 296], gr = (x, r) => x === 24 ? 'L-' : x === 40 ? 'L+' : x === 280 ? 'R-' : x === 296 ? 'R+' : (x < 150 ? 'A' : 'B') + r;
+    const namen = {'L-': 'Streifen − links', 'L+': 'Streifen + links', 'R-': 'Streifen − rechts', 'R+': 'Streifen + rechts', A5: 'Kurze Reihe links', B5: 'Kurze Reihe rechts'}, ok = new Set();
+    let s = '<svg viewBox="0 0 320 208" role="img" aria-label="Ausschnitt eines Steckbretts"><rect x="8" y="4" width="304" height="200" rx="9" fill="#fdfcf7"/><rect x="146" y="4" width="28" height="200" fill="#e7e2d2"/><path d="M15 14V194M271 14V194" stroke="#2a59d8" stroke-width="2"/><path d="M49 14V194M305 14V194" stroke="#d7332c" stroke-width="2"/>';
+    for (let r = 1; r <= 11; r++) for (const x of x0) s += `<g data-g="${gr(x, r)}" style="cursor:pointer"><rect x="${x - 8}" y="${r * 16}" width="16" height="16" fill="transparent"/><rect class="loch" x="${x - 3}" y="${r * 16 + 5}" width="6" height="6" rx="1"/></g>`;
+    el.innerHTML = `<p>Unter den Löchern liegen Metallstreifen. Tippe ein Loch an: Alles, was blau wird, ist miteinander verbunden.</p><div class="zwei"><div class="matte">${s}</svg></div><div>${MELDUNG}
+      <ul class="missionen"><li data-m="reihe">Eine kurze Reihe</li><li data-m="rand">Ein langer Streifen am Rand</li><li data-m="beide">Dieselbe Reihe auf beiden Seiten der Rille</li></ul>
+      <details style="margin-top:16px"><summary>Lieber mit Knöpfen</summary><div class="reihe">${Object.entries(namen).map(([g, t]) => `<button type="button" data-g="${g}">${t}</button>`).join('')}</div></details></div></div>`;
+    const m = $('.meldung', el);
+    el.addEventListener('click', e => {
+      const g = e.target.closest('[data-g]')?.dataset.g; if (!g) return;
+      $$('svg [data-g]', el).forEach(x => x.firstChild.nextSibling.classList.toggle('an', x.dataset.g === g));
+      const rand = /[+-]/.test(g); ok.add(rand ? 'rand' : 'reihe'); ok.add(g);
+      if (!rand && ok.has((g[0] === 'A' ? 'B' : 'A') + g.slice(1))) ok.add('beide');
+      melde(m, rand ? 'Verbunden über die ganze Länge. Links und rechts sind aber getrennt.' : 'Fünf Löcher gehören zusammen. Über die Rille geht nichts hinüber.', 'gut');
+      $$('[data-m]', el).forEach(li => li.classList.toggle('ok', ok.has(li.dataset.m)));
+      if (['rand', 'reihe', 'beide'].every(x => ok.has(x))) fertig();
+    });
+    el.insertAdjacentHTML('beforeend', '<p style="margin-top:14px">Bei manchen Brettern sind die langen Streifen in der Mitte unterbrochen. Bleib im Zweifel in einer Hälfte.</p>');
+  },
+  einsetzen(el, fertig) {
+    el.innerHTML = `<div class="zwei"><div class="matte">${aufbau(2, false)}</div><div data-l></div></div>`;
+    $$('[data-w]', el).forEach(w => { w.style.display = 'none'; });
+    liste($('[data-l]', el), 'einsetzen', [
+      '<b>USB abziehen.</b>',
+      'Schau das Board von unten an: Stifte dürfen nur in den <b>äußeren</b> Lochreihen sitzen. Sind innen auch welche, steck es nicht ins Brett, sie würden sich verbinden.',
+      'Setz es über die Rille, USB zum Rand des Bretts. Links und rechts bleibt neben jedem Pin <b>ein Loch</b> frei.',
+      'Drück es gleichmäßig und langsam hinein, abwechselnd oben und unten. Es geht anfangs schwer.'
+    ], fertig);
+  },
+  streifencheck(el, fertig) {
+    const st = (pads, pfeil) => `<svg viewBox="0 0 200 74" aria-hidden="true"><rect x="2" y="4" width="196" height="66" rx="4" fill="#fffef8" stroke="#aaa594"/>${pads.map((p, i) => { const y = 37 + (i - (pads.length - 1) / 2) * 17; return `<rect x="8" y="${y - 6}" width="16" height="12" fill="#d9a066"/><text x="30" y="${y + 5}" font-size="14" font-weight="700" fill="#1b1a17">${p}</text>`; }).join('')}${pfeil ? '<path d="M78 37h30M108 37l-9-6v12z" stroke="#1b1a17" stroke-width="3" fill="#1b1a17"/>' : ''}<rect x="126" y="22" width="30" height="30" rx="3" fill="#e9e7dc" stroke="#aaa594"/><circle cx="141" cy="37" r="10" fill="#d5d0bd"/></svg>`;
+    const wahl = [[['12V', 'DI', 'GND'], 1, 'Nein: 12 V. Das Board und unsere Schaltung liefern nur 5 V. „DI“ allein genügt nicht.'], [['+', 'R', 'G', 'B'], 0, 'Nein: Hier lassen sich die LEDs nicht einzeln steuern.'], [['5V', 'DIN', 'GND'], 1, 'Ja. 5 V, ein Dateneingang, GND und ein Pfeil. Genau so einer liegt in der Schachtel.'], [['5V', 'CI', 'DI', 'GND'], 1, 'Nein: Der hat eine zusätzliche Taktleitung (CI oder CLK). Dafür passt unsere Konfiguration nicht.']];
+    el.innerHTML = `<p>Es gibt ähnlich aussehende Streifen, die nicht passen. Welcher darf ans Board?</p><div class="streifenwahl">${wahl.map((w, i) => `<button type="button" data-i="${i}" aria-label="Streifen mit Aufdruck ${w[0].join(', ')}">${st(w[0], w[1])}</button>`).join('')}</div>${MELDUNG}<div class="warnung"><p><b>Jetzt deiner:</b> Lies den Aufdruck an den Lötstellen. Es müssen <b>5V</b>, <b>DIN</b> (oder DI) und <b>GND</b> draufstehen. Sonst nicht anschließen.</p></div>`;
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-i]'); if (!b) return;
+      const gut = b.dataset.i === '2'; b.classList.add(gut ? 'gut' : 'schlecht'); melde($('.meldung', el), wahl[b.dataset.i][2], gut ? 'gut' : 'schlecht'); if (gut) fertig();
+    });
+  },
+  autoCode(el, fertig) {
+    el.innerHTML = '<p>Diese Regel läuft in Home Assistant, nicht auf dem Board. Tippe die Begriffe an.</p>';
+    codeErklaert(el, 'yaml-automation', 'lueftungs-erinnerung.yaml', new Set(), LEKTIONEN[5].begriffe.slice(1), [/numeric_state|entity_id: sensor/, /for:/, /above|below/, /choose|conditions|condition:|id: (feucht|trocken)/], fertig);
+  },
+  autoAnlegen(el, fertig) {
+    liste(el, 'auto', [
+      `${k('Einstellungen')} → ${k('Automationen & Szenen')} → ${k('Automation erstellen')} → ${k('Neue Automation erstellen')}.`,
+      `Oben rechts ${k('⋮')} → ${k('In YAML bearbeiten')}.`,
+      `Alles markieren und ersetzen.<div class="reihe">${kopierKnopf('yaml-automation', 'Automation kopieren')}</div>`,
+      `${k('Speichern')} klicken.`,
+      `Namen vergleichen: ${k('Einstellungen')} → ${k('Geräte & Dienste')} → ${k('ESPHome')} → Starterkit. Tippe „Luftfeuchtigkeit“ an, dann das Zahnrad. Dort steht die Entity-ID. Erwartet werden:<p><code>sensor.starterkit_luftfeuchtigkeit</code><br><code>light.starterkit_led_streifen</code><br><code>light.starterkit_steckbrett_led</code></p><p>Heißt etwas bei dir anders, trag deinen Namen in der Automation ein.</p>`
+    ], fertig);
+    el.insertAdjacentHTML('beforeend', '<p style="color:var(--leise)">Auch die Automation wurde noch nicht in einem echten Home Assistant getestet.</p>');
+  },
+  autoTest(el, fertig) {
+    el.innerHTML = '<p>Fünf Minuten warten dauert zu lange. Stell sie kurz empfindlicher.</p>';
+    liste(el, 'autotest', [
+      'Lies die aktuelle Luftfeuchtigkeit ab.',
+      'In der Automation <code>above: 60</code> auf <b>3 mehr</b> als diesen Wert ändern, <code>for: "00:05:00"</code> auf <code>"00:00:10"</code>. Speichern.',
+      'Hauche den Sensor mehrmals langsam an. Bis zu 30 Sekunden dauert es, bis der neue Wert ankommt.',
+      `Streifen rot, LED blinkt, und unter ${k('Benachrichtigungen')} steht „Bitte lüften“.`,
+      'Beide Werte zurückstellen: <code>60</code> und <code>"00:05:00"</code>. Speichern.'
+    ], fertig);
+    el.insertAdjacentHTML('beforeend', `<p>Aus geht die Warnung, sobald der Wert von oben unter 55 % fällt. Liegt er beim Test schon darunter, schalte die Lichter von Hand aus.</p>${LEKTIONEN[5].fehler.slice(0, 2).map(f => `<details><summary>${f[0]}</summary><div>${f[1]}</div></details>`).join('')}<div class="reihe" style="margin-top:14px">${promptKnopf(LEKTIONEN[5].prompts[1][1], 'yaml-automation', 'Hilfe-Prompt mit Automation kopieren')}</div>`);
+  },
+  idee(el) {
+    const p = LEKTIONEN[5].prompts[2][1];
+    el.innerHTML = `<p class="gross">Ab jetzt arbeitest du ohne Vorlage. Dieser Kreis reicht für jede Idee:</p><ol class="gross"><li><b>Beschreiben:</b> Board, Pins, Ist-Zustand, Ziel.</li><li><b>Begrenzen:</b> „Ändere keine Pins, zeig nur neue Zeilen.“</li><li><b>Prüfen:</b> jeden Pin selbst vergleichen.</li><li><b>Validate,</b> dann erst installieren.</li><li><b>Beobachten</b> und der KI genau sagen, was passiert ist.</li></ol>
+      <h2>Dein Startprompt</h2><div class="zitat">${mitCode(p)}</div><div class="reihe">${promptKnopf(p, '')}</div>
+      <p style="margin-top:16px">Ideen ohne neue Teile: Nachtlicht mit dem Taster, Ampel für die Luftfeuchtigkeit, Farbe je nach Temperatur.</p>`;
+  },
+  ausblick(el) {
+    el.innerHTML = `<p>Mit einer kleinen Pumpe kann Home Assistant auch Pflanzen gießen. Das ist ein eigenes Projekt mit Teilen, die nicht in der Schachtel liegen. Dann gilt:</p><ul class="gross"><li>Eine Pumpe nie direkt an einen Pin, sondern über ein passendes Relais- oder Transistormodul.</li><li>Sie bekommt eine eigene Stromversorgung mit der richtigen Spannung.</li><li>Das Gerät selbst schaltet sie nach wenigen Sekunden ab, auch nach einem Neustart.</li><li>Ein Relais nie mit 230 V beschalten.</li><li>Wasser und Elektronik räumlich trennen.</li></ul>
+      <p>Pinbild, Dateien, Prompts und Fehlersuche findest du jederzeit oben unter ${k('Nachschlagen')}.</p>`;
+  }
+};
+
+/* Schritte, die in mehreren Lektionen gleich ablaufen */
+const ziel = n => (el, fertig) => {
+  const l = LEKTIONEN[n - 1];
+  el.innerHTML = `<p class="gross">${l.ziel}</p>${n > 1 && n < 6 ? '<div class="warnung"><p><b>Zuerst USB abziehen.</b> Was schon steckt, bleibt stecken.</p></div>' : ''}<h2>${n === 6 ? 'Neue Teile' : 'Leg bereit'}</h2>`;
+  if (n === 6) { el.insertAdjacentHTML('beforeend', '<p>Keine. Alles steckt schon.</p>'); fertig(); return; }
+  liste(el, 'ziel' + n, TEILELISTE[n], fertig);
+};
+const probe = n => (el, fertig) => { el.innerHTML = '<p>Das ist nur eine Zeichnung, kein echtes Board wird gesteuert.</p>'; const b = document.createElement('div'); el.append(b); simulation(b, n, fertig); };
+const code = n => (el, fertig) => {
+  el.innerHTML = `<p>${n === 1 ? 'Du musst das nicht auswendig können.' : 'Neue Zeilen sind gelb. Der Rest ist wie vorher.'} Tippe die Begriffe an, dann siehst du die passenden Zeilen.</p>`;
+  const neu = n > 1 ? neueZeilen(datei('yaml-' + (n - 1)).split('\n'), datei('yaml-' + n).split('\n')) : new Set();
+  codeErklaert(el, 'yaml-' + n, `lektion${n}.yaml`, neu, n === 6 ? LEKTIONEN[5].begriffe.slice(0, 1) : LEKTIONEN[n - 1].begriffe, MARKEN[n], fertig);
+};
+const validateHilfe = id => `<details><summary>„Validate“ meldet einen Fehler</summary><div><p>Prüfe zuerst: Steht wirklich nur der eingefügte Text im Feld? Fehlt ein Eintrag in den Secrets? Sonst hilft die KI. Füge die Meldung bei den eckigen Klammern ein.</p>${promptKnopf(PRUEFPROMPT, id, 'Prompt mit Datei kopieren')}</div></details>`;
+const aufspielen = n => (el, fertig) => {
+  liste(el, 'auf' + n, [
+    `USB wieder einstecken, am Computer oder am Netzteil.${n === 5 ? ' Für den Streifen am besten ein Netzteil mit mindestens 1 A.' : ''}`,
+    `Im Device Builder bei Starterkit ${k('Edit')} öffnen, alles markieren und ersetzen.<div class="reihe">${kopierKnopf('yaml-' + n, `lektion${n}.yaml kopieren`)}</div>`,
+    `${k('Save')}, dann ${k('⋮')} → ${k('Validate')}.`,
+    `${k('Install')} → ${k('On the network')}. Das geht über WLAN, ohne Taste 0.`,
+    'Warten, bis das Board neu gestartet und wieder „Online“ ist.'
+  ], fertig);
+  el.insertAdjacentHTML('beforeend', validateHilfe('yaml-' + n) + `<details><summary>Das Gerät ist „Offline“</summary><div><p>Kurz RST drücken und eine Minute warten. Hilft das nicht, überträgst du wie beim ersten Mal über USB: Taste 0 halten, einstecken, loslassen, dann ${k('Install')} → ${k('Plug into this computer')}. Danach RST. Löse vorher bei Unsicherheit alle Kabel vom Brett.</p></div></details><p style="margin-top:14px;color:var(--leise)">${UNGETESTET}</p>`);
+};
+const echt = n => (el, fertig) => {
+  const l = LEKTIONEN[n - 1], hp = HILFEPROMPT[n] || l.prompts[1][1];
+  let i = 0;
+  el.innerHTML = `<p class="gross">${l.ergebnis}</p><p>${{1: 'Öffne in Home Assistant das Gerät Starterkit und schalte die Lampe ein.', 2: 'Schalte sie in Home Assistant ein und zieh am Helligkeitsregler.', 3: 'Drück den echten Taster.', 4: 'Hauche den Sensor an und warte 30 Sekunden.', 5: 'Schalte den Streifen ein und wähle eine Farbe. „Rainbow“ findest du bei den Effekten.'}[n]}</p>
+    <div class="reihe"><button type="button" data-a="ja">Ja, klappt</button><button type="button" data-a="nein">Nein, noch nicht</button></div>${MELDUNG}<div data-hilfe role="status"></div>`;
+  const m = $('.meldung', el), h = $('[data-hilfe]', el);
+  const zeige = () => {
+    const f = l.fehler[i];
+    h.innerHTML = f ? `<div class="karte"><p style="color:var(--leise);margin-bottom:6px">Prüfung ${i + 1} von ${l.fehler.length}</p><h2>${f[0]}?</h2><p class="gross">${f[1]}</p><div class="reihe"><button type="button" data-a="ja">Jetzt klappt es</button><button type="button" data-a="weiter">Trifft nicht zu, weiter</button></div></div>`
+      : `<div class="karte"><h2>Jetzt hilft die KI</h2><p>Ergänze, was in eckigen Klammern steht.</p><div class="zitat">${mitCode(hp)}</div><div class="reihe">${promptKnopf(hp, 'yaml-' + n, 'Prompt mit Datei kopieren')}<button type="button" data-a="nein">Prüfungen noch einmal</button></div></div>`;
+  };
+  el.addEventListener('click', e => {
+    const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    if (a === 'ja') { h.innerHTML = ''; melde(m, n === 1 ? 'Dein Board ist im Netz. Der schwierigste Teil liegt hinter dir.' : 'Gut. Lass alles stecken.', 'gut'); fertig(); }
+    else { i = a === 'nein' ? 0 : i + 1; melde(m, a === 'nein' && n > 1 ? 'Vor jedem Umstecken USB abziehen.' : ''); zeige(); }
+  });
+};
+const uebung = (n, i) => (el, fertig) => {
+  const w = LEKTIONEN[n - 1].werkstatt;
+  el.innerHTML = i ? '' : `<p>${w.text}</p>`;
+  const b = document.createElement('div'); el.append(b); AUFGABEN[w.aufgaben[i].art](b, w.aufgaben[i], fertig);
+};
+const kirunde = (n, haupt) => (el, fertig) => {
+  const l = LEKTIONEN[n - 1], p = l.prompts[haupt], id = n === 6 ? 'yaml-automation' : 'yaml-' + n;
+  const einfach = n === 1;
+  el.innerHTML = `<div class="zitat">${mitCode(p[1])}</div>`;
+  liste(el, 'ki' + n, [
+    `Prompt kopieren, in Claude oder einer anderen KI einen neuen Chat öffnen, einfügen, absenden. Die ${n === 6 ? 'Automation' : 'Konfiguration'} hängt schon dran.<div class="reihe">${promptKnopf(p[1], id, 'Prompt mit Datei kopieren')}</div>`,
+    ...(einfach ? ['Lies die Antwort. Frag bei einem Punkt nach, den du nicht verstehst, z. B. „Erkläre das mit einem Alltagsvergleich“.', 'Vergleiche: Passt die Erklärung zu dem, was du hier gelernt hast?']
+      : [n === 6 ? 'Prüfen: Heißen die Entity-IDs noch wie bei dir? Bleibt die Entwarnung unter 55 % auch nachts möglich?' : 'Prüfen: Sind alle Pins gleich geblieben? Stehen die Zeilen mit <code>!secret</code> noch da? Unklares nachfragen.',
+        n === 6 ? 'Die alte Automation in eine Textdatei kopieren. Dann einfügen und speichern.' : `Alte Fassung aufheben: ${k('⋮')} → ${k('Download YAML')}. Dann die Änderung einbauen, ${k('Save')}, ${k('Validate')}, ${k('Install')}.`,
+        'Beobachten. Klappt es nicht, schick der KI die genaue Meldung oder beschreibe, was du siehst.'])
+  ], fertig);
+  const mehr = l.prompts.filter((_, i) => i !== haupt && !(n === 6 && i === 2));
+  el.insertAdjacentHTML('beforeend', `${n > 1 && n < 6 ? '<p>Die nächste Lektion ersetzt den ganzen Text wieder. Deine eigene Fassung bleibt dir als Datei.</p>' : ''}
+    <details><summary>Weitere Prompts</summary><div>${mehr.map(q => `<h3>${q[0]}</h3><div class="zitat">${mitCode(q[1])}</div><div class="reihe" style="margin-bottom:20px">${promptKnopf(q[1], q[2] ? (q[2] === 2 ? 'yaml-automation' : 'yaml-' + n) : '')}</div>`).join('')}</div></details>
+    <details><summary>Ohne KI versuchen</summary><div><p>${l.zusatz[0]}</p><details><summary>Lösungsidee</summary><div><pre tabindex="0"><code>${esc(l.zusatz[1])}</code></pre><p style="margin-top:10px">Nur ein Ausschnitt, nicht am Gerät getestet. Achte auf die Einrückung.</p></div></details></div></details>`);
+};
+const fragen = n => (el, fertig) => quiz(el, n, fertig);
+const stecken = n => (el, fertig) => steckSpiel(el, n, fertig);
+
+/* ---------- Der ganze Weg ---------- */
+const lektionsschritte = (n, plus = {}) => [
+  ['ziel', LEKTIONEN[n - 1].titel, ziel(n)], ...(plus.vor || []),
+  ['probe', 'So soll es werden', probe(n)],
+  ['stecken', 'Jetzt stecken', stecken(n)],
+  ['code', 'Was neu im Text steht', code(n), plus.w || []],
+  ['aufspielen', 'Aufs Board bringen', aufspielen(n)],
+  ['echt', 'Klappt es in echt?', echt(n)],
+  ...LEKTIONEN[n - 1].werkstatt.aufgaben.map((a, i) => ['uebung' + (i + 1), 'KI-Übung: ' + a.titel, uebung(n, i)]),
+  ['ki', 'Mit KI: ' + LEKTIONEN[n - 1].prompts[plus.ki || 0][0], kirunde(n, plus.ki || 0)],
+  ['fragen', 'Kurz geprüft', fragen(n)]
+];
+const KAPITEL = [
+  ['auspacken', 'Auspacken', [
+    ['start', 'Dein Starterkit', S.willkommen],
+    ['teile', 'Was ist was?', S.teile],
+    ['regeln', 'Sechs Regeln, bevor du steckst', S.regeln, ['volt', 'pin']],
+    ['situationen', 'Geht das?', S.regelspiel],
+    ['board', 'Lern dein Board kennen', S.board, ['gpio', 'gnd']]]],
+  ['einrichten', 'Einrichten', [
+    ['bereit', 'Das brauchst du zu Hause', S.bereit, ['ha']],
+    ['kette', 'Wie alles zusammenhängt', S.kette, ['esphome', 'konfig']],
+    ['builder', 'ESPHome Device Builder einrichten', S.builder],
+    ['secrets', 'Passwörter an einem sicheren Ort', S.secrets, ['secret', 'apikey']]]],
+  ['l1', 'Lektion 1: Hallo, Board-LED', [
+    ['ziel', LEKTIONEN[0].titel, ziel(1)],
+    ['probe', 'So soll es werden', probe(1)],
+    ['code', 'So sieht dein Programm aus', code(1), ['yaml']],
+    ['anlegen', 'Gerät anlegen', S.anlegen, ['validate']],
+    ['download', 'Der Griff mit der Taste 0', S.downloadmodus, ['flashen']],
+    ['flashen', 'Zum ersten Mal übertragen', S.flashen],
+    ['hinzufuegen', 'Mit Home Assistant verbinden', S.hinzufuegen],
+    ['echt', 'Klappt es in echt?', echt(1)],
+    ['uebung1', 'KI-Übung: Was darf in den Prompt?', uebung(1, 0), ['prompt']],
+    ['ki', 'Mit KI: ' + LEKTIONEN[0].prompts[0][0], kirunde(1, 0)],
+    ['fragen', 'Kurz geprüft', fragen(1)]]],
+  ['l2', 'Lektion 2: Eine eigene LED', lektionsschritte(2, {vor: [['brett', 'Das Steckbrett verstehen', S.steckbrett], ['einsetzen', 'Board ins Steckbrett setzen', S.einsetzen]], ki: 2})],
+  ['l3', 'Lektion 3: Ein Taster', lektionsschritte(3)],
+  ['l4', 'Lektion 4: Temperatur und Luftfeuchtigkeit', lektionsschritte(4, {w: ['i2c', 'log']})],
+  ['l5', 'Lektion 5: Ein LED-Streifen', lektionsschritte(5, {vor: [['streifen', 'Der richtige Streifen', S.streifencheck, ['din']]], ki: 1})],
+  ['l6', 'Lektion 6: Die Lüftungs-Erinnerung', [
+    ['ziel', LEKTIONEN[5].titel, ziel(6), ['automation']],
+    ['probe', 'So soll es werden', probe(6)],
+    ['code', 'Was neu im Text steht', code(6)],
+    ['aufspielen', 'Aufs Board bringen', aufspielen(6)],
+    ['regel', 'Die Regel für Home Assistant', S.autoCode],
+    ['anlegen', 'Automation anlegen', S.autoAnlegen, ['entity']],
+    ['test', 'Schnell testen', S.autoTest],
+    ['uebung1', 'KI-Übung: ' + LEKTIONEN[5].werkstatt.aufgaben[0].titel, uebung(6, 0)],
+    ['uebung2', 'KI-Übung: ' + LEKTIONEN[5].werkstatt.aufgaben[1].titel, uebung(6, 1)],
+    ['ki', 'Mit KI: ' + LEKTIONEN[5].prompts[0][0], kirunde(6, 0)],
+    ['fragen', 'Kurz geprüft', fragen(6)]]],
+  ['weiter', 'Wie es weitergeht', [
+    ['idee', 'Deine eigene Idee', S.idee],
+    ['ausblick', 'Ein späteres Projekt', S.ausblick]]]
+];
+const WEG = KAPITEL.flatMap(([kid, kt, s], ki) => s.map(([id, titel, bau, w], i) => ({id: kid + '-' + id, titel, bau, w: w || [], kapitel: kt, ki, nr: i + 1, von: s.length})));
+
+/* ---------- Übersicht und Nachschlagen ---------- */
+const uebersicht = () => `<h1 tabindex="-1">Übersicht</h1><p>${WEG.filter(s => stand.gesehen[s.id]).length} von ${WEG.length} Schritten angesehen. Du kannst jederzeit springen.</p>
+  <ul class="kapitel">${KAPITEL.map(([, t], ki) => { const s = WEG.filter(x => x.ki === ki), g = s.filter(x => stand.gesehen[x.id]).length, hier = s.some(x => x.id === stand.schritt); return `<li><details ${hier ? 'open' : ''}><summary><span>${t}</span><small>${g} von ${s.length}</small></summary><div><ol>${s.map(x => `<li><a href="#${x.id}">${x.titel}</a>${stand.gesehen[x.id] ? ' <small>angesehen</small>' : ''}</li>`).join('')}</ol></div></details></li>`; }).join('')}</ul>
+  <div class="reihe" style="margin-top:20px"><a class="knopf haupt" href="#${stand.schritt}">Weitermachen</a><button type="button" id="loeschen">Fortschritt zurücksetzen</button></div>`;
+const nachschlagen = () => {
+  const auf = (t, i, o) => `<details ${o ? 'open' : ''}><summary>${t}</summary><div>${i}</div></details>`;
+  return `<h1 tabindex="-1">Nachschlagen</h1><p><a class="knopf haupt" href="#${stand.schritt}">Zurück zu deinem Schritt</a></p>
+  ${auf('Pinbild', `<div class="zwei"><div class="matte">${aufbau(1, false)}</div><div><table><thead><tr><th scope="col">Pin</th><th scope="col">Wofür</th></tr></thead><tbody>${[['GPIO3', 'LED, über einen Widerstand'], ['GPIO5', 'Taster'], ['GPIO9', 'LED-Streifen DIN'], ['GPIO11', 'Sensor SDA'], ['GPIO12', 'Sensor SCL'], ['GPIO15', 'blaue LED auf dem Board (innere Reihe)'], ['3V3', '3,3 V für den Sensor, über den linken Plus-Streifen'], ['VBUS', '5 V, nur für den LED-Streifen, direkt'], ['GND', 'Minuspol, über den rechten Minus-Streifen']].map(z => `<tr><td><b>${z[0]}</b></td><td>${z[1]}</td></tr>`).join('')}</tbody></table>
+    <p>Gezeigt ist die äußere Reihe, Bauteile oben, USB unten. Auf der Unterseite des Boards stehen die Nummern paarweise, außen und innen. An GPIO0, 45 und 46 wird nichts angesteckt: Sie bestimmen, wie der Chip startet.</p></div></div>`, true)}
+  ${auf('Alles gesteckt', `<div class="matte">${aufbau(5, false)}</div>`)}
+  ${auf('Sicherheitsregeln', SICHERHEIT)}
+  ${auf('Fehlersuche', LEKTIONEN.map((l, i) => `<h3>Lektion ${i + 1}: ${l.titel}</h3><dl class="stapel">${l.fehler.map(f => `<dt>${f[0]}</dt><dd>${f[1]}</dd>`).join('')}</dl>`).join(''))}
+  ${auf('Alle Dateien', `<p>${UNGETESTET.replace('Diese Datei ist', 'Die Dateien sind').replace('Sie wurde', 'Sie wurden')} Auch die Automation ist ungetestet. Deshalb immer zuerst „Validate“.</p>${[1, 2, 3, 4, 5, 6].map(n => auf(`lektion${n}.yaml`, codeBlock('yaml-' + n))).join('')}${auf('lueftungs-erinnerung.yaml', codeBlock('yaml-automation'))}${auf('secrets.example.yaml', codeBlock('yaml-secrets'))}`)}
+  ${auf('Wörter', `<dl class="stapel">${Object.values(WOERTER).map(w => `<dt>${w[0]}</dt><dd>${w[1]}</dd>`).join('')}</dl>`)}
+  ${auf('Über diese Seite', `<p>Diese Seite sendet nichts und ruft keine KI auf. Dein Fortschritt bleibt in diesem Browser. Alles, was hier leuchtet, ist eine Simulation.</p><p>Stand 2026-12-23. Knöpfe können in neuen Versionen anders heißen. Die Knöpfe des Device Builders stammen aus dessen Übersetzungsdatei, die deutschen Namen in Home Assistant sind nicht an einer laufenden Installation geprüft.</p>
+    <p>Quellen, falls du tiefer einsteigen willst: <a href="https://esphome.io/" target="_blank" rel="noopener">ESPHome</a>, <a href="https://www.home-assistant.io/docs/automation/trigger/" target="_blank" rel="noopener">Auslöser in Home Assistant</a>, <a href="https://www.wemos.cc/en/latest/s2/s2_mini.html" target="_blank" rel="noopener">Hersteller des Boards</a>.</p>`)}`;
+};
+
+/* ---------- Navigation ---------- */
+const sprung = i => { location.hash = '#' + WEG[i].id; };
+function zeigeSeite(fokus) {
+  stoppe();
+  const h = location.hash.slice(1), seite = $('#seite'), innen = document.createElement('div');
+  innen.className = 'innen';
+  const extra = h === 'uebersicht' ? uebersicht : h === 'nachschlagen' ? nachschlagen : null;
+  $('.fuss').hidden = !!extra;
+  if (extra) { innen.innerHTML = extra(); seite.replaceChildren(innen); }
+  else {
+    let i = WEG.findIndex(s => s.id === h); if (i < 0) i = Math.max(0, WEG.findIndex(s => s.id === stand.schritt));
+    const s = WEG[i], el = document.createElement('div'), vor = $('#vor');
+    stand.schritt = s.id; sichere();
+    innen.innerHTML = `<p class="wo">${s.kapitel}</p><h1 tabindex="-1">${s.titel}</h1>`; innen.append(el); seite.replaceChildren(innen);
+    vor.classList.remove('haupt');
+    let aufgabe = false;
+    s.bau(el, () => { aufgabe = true; vor.classList.add('haupt'); });
+    if (!aufgabe && s.bau.length < 2) vor.classList.add('haupt');
+    if (s.w.length) innen.insertAdjacentHTML('beforeend', `<dl class="woerter" aria-label="Neue Wörter">${s.w.map(w => `<div><dt>${WOERTER[w][0]}</dt><dd>${WOERTER[w][1]}</dd></div>`).join('')}</dl>`);
+    $('#zurueck').disabled = i === 0; vor.textContent = i === WEG.length - 1 ? 'Fertig' : 'Weiter';
+    $('#zaehler').textContent = `${s.nr} von ${s.von}`;
+    $('#zurueck').onclick = () => sprung(i - 1);
+    vor.onclick = () => { stand.gesehen[s.id] = 1; sichere(); if (i < WEG.length - 1) sprung(i + 1); else location.hash = '#uebersicht'; };
+    $('.weg i').style.width = 100 * (i + 1) / WEG.length + '%';
+    $('.weg').setAttribute('aria-valuenow', i + 1); $('.weg').setAttribute('aria-valuemax', WEG.length);
+  }
+  if (fokus) { scrollTo(0, 0); $('h1', seite).focus({preventScroll: true}); }
+}
+addEventListener('hashchange', () => zeigeSeite(true));
+addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || $('.fuss').hidden || e.target.closest('input,select,textarea,pre')) return;
+  if (e.key === 'ArrowRight') $('#vor').click();
+  if (e.key === 'ArrowLeft') $('#zurueck').click();
+});
+$('#seite').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.kopiere) kopiere(datei(b.dataset.kopiere), b);
+  if (b.dataset.prompt) kopiere(b.dataset.prompt + (b.dataset.anhang ? '\n\n```yaml\n' + datei(b.dataset.anhang) + '```\n' : ''), b);
+  if (b.id === 'loeschen') {
+    if (b.dataset.sicher) { stand = leer(); sichere(); zeigeSeite(true); }
+    else { b.dataset.sicher = 1; b.textContent = 'Wirklich alles zurücksetzen?'; }
+  }
+});
+zeigeSeite(false);
+}
+</script>
+</body>
+</html>
